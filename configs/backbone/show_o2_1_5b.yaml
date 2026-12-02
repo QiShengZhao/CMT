@@ -1,0 +1,10 @@
+paradigm: ar_flow_matching
+model_name: showlab/Show-o2-1.5B
+dtype: float16
+load_in_4bit: false
+max_text_tokens: 256
+latent_hw: [32, 32]
+num_ode_steps: 25
+vocab_size: 151936
+begin_of_image_token: "<begin_of_image>"
+last_k_attn_layers: 4

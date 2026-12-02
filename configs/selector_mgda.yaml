@@ -1,0 +1,37 @@
+seed: 42
+backbone_config: configs/backbone/janus_pro_1b.yaml
+
+selector:
+  text_input_dim: 13
+  text_hidden_dim: 128
+  vis_channels: 32
+  spatial_blur_kernel: 5
+  spatial_blur_sigma: 1.2
+  inference_temperature: 0.7
+  use_gumbel_inference: true
+
+training:
+  cache_dir: outputs/cache/janus_pro_1b
+  checkpoint_dir: outputs/checkpoints/janus_pro_1b
+  epochs: 30
+  batch_size: 32
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  grad_norm_mode: cosine
+  mgda_fw_steps: 20
+  min_mgda_weight: 0.05
+  beta_text_attn: 2.0
+  beta_vis_mask: 2.0
+  delta_text: 2.0
+  delta_vis: 2.0
+  asymmetric_mask_probs:
+    clean: 0.34
+    drop_text: 0.33
+    degrade_vis: 0.33
+  soft_max_eta: 2.0
+
+detection:
+  target_fpr: 0.01
+  correction: sidak
+  stouffer_weights: [1.0, 1.0, 0.5]
+  bind_threshold: 1.645

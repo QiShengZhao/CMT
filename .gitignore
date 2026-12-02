@@ -1,0 +1,36 @@
+# Python caches & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Testing & tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Virtual environments & secrets
+.venv/
+venv/
+env/
+.env
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Datasets, experiment outputs, third-party repos & large weights
+data/
+outputs/
+third_party/
+*.pth
+*.pt
+*.safetensors
+*.bin
+*.ckpt
+*.parquet
