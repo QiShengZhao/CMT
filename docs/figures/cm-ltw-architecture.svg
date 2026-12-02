@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="724" viewBox="0 0 1040 724" role="img" aria-labelledby="title desc">
+  <title id="title">CM-LTW: selective watermarking in a frozen multimodal model</title>
+  <desc id="desc">Four panels show selective generation, key derivation, offline selector training, and detection. An illustrative chart prompt shows how token and spatial gates vary watermark strength. Text and image use independent base keys. A SimHash of preceding text also supplies a visual binding seed. Only the selector is trained. Detection combines text, visual, and binding evidence.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #202a32; }
+      .letter { font-size: 28px; font-weight: 700; }
+      .section { font-size: 22px; font-weight: 700; }
+      .head { font-size: 18px; font-weight: 700; }
+      .body { font-size: 16px; }
+      .small { font-size: 14px; }
+      .bold { font-weight: 700; }
+      .sub { fill: #4c5963; }
+      .textInk { fill: #09695f; }
+      .imageInk { fill: #92451e; }
+      .bindInk { fill: #595282; }
+      .math { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+      .wire, .arrow { fill: none; stroke: #52616a; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+      .arrow { marker-end: url(#tip); }
+      .divider { stroke: #c3cbd0; stroke-width: 1; }
+    </style>
+    <marker id="tip" viewBox="0 0 8 8" refX="6.8" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#52616a"/>
+    </marker>
+    <pattern id="cells" width="13" height="13" patternUnits="userSpaceOnUse" x="313" y="257">
+      <path d="M0 13 V0 H13" fill="none" stroke="#fff" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1040" height="724" fill="#fff"/>
+
+  <g id="generation" aria-label="a. Selective watermark generation">
+    <text class="letter" x="24" y="36">a</text>
+    <text class="section" x="57" y="35">Selective watermark generation</text>
+    <text class="head" x="32" y="78">Interleaved prompt</text>
+    <text class="head" x="297" y="78">Cross-modal selector</text>
+    <text class="head" x="638" y="78">Keyed watermark injection</text>
+
+    <g id="chart-prompt" aria-label="Illustrative chart with group B highest at 42">
+      <path d="M50 104 V166 H207" fill="none" stroke="#8d9aa2" stroke-width="1.2"/>
+      <path d="M53 125 H204 M53 145 H204" stroke="#e4e9eb" stroke-width="1"/>
+      <rect x="69" y="139" width="27" height="27" fill="#b4c1c9"/>
+      <rect x="112" y="115" width="27" height="51" fill="#526573"/>
+      <rect x="155" y="130" width="27" height="36" fill="#b4c1c9"/>
+      <text class="small bold" text-anchor="middle" x="125.5" y="110">42</text>
+      <g class="small" text-anchor="middle">
+        <text x="82.5" y="183">A</text><text x="125.5" y="183">B</text><text x="168.5" y="183">C</text>
+      </g>
+      <text class="body" x="32" y="208">“Which group is highest?”</text>
+    </g>
+    <path class="arrow" d="M129 215 V234"/>
+    <rect x="32" y="239" width="198" height="65" rx="4" fill="#f0f3f5" stroke="#a3afb7"/>
+    <text class="body bold" x="47" y="265">Frozen backbone</text>
+    <text class="small sub" x="47" y="288">Janus-Pro or Show-o2</text>
+    <path class="wire" d="M230 271 H262"/>
+    <path class="arrow" d="M262 271 V152 H289"/>
+    <path class="arrow" d="M262 271 H289"/>
+    <circle cx="262" cy="271" r="3" fill="#52616a"/>
+
+    <g id="token-gate">
+      <rect x="297" y="95" width="280" height="109" rx="4" fill="#edf7f4"/>
+      <text class="body bold textInk" x="312" y="120">Token gate</text>
+      <text class="body math textInk" x="401" y="120">p<tspan dy="3" font-size="12">t</tspan></text>
+      <path d="M316 167 H555" fill="none" stroke="#91b6ae"/>
+      <g fill="#438c80">
+        <rect x="327" y="156" width="30" height="11"/><rect x="384" y="136" width="30" height="31"/>
+        <rect x="441" y="144" width="30" height="23"/><rect x="498" y="163" width="30" height="4"/>
+      </g>
+      <g class="small" text-anchor="middle">
+        <text x="342" y="187">B</text><text x="399" y="187">peaks</text><text x="456" y="187">at</text><text x="513" y="187">42</text>
+      </g>
+    </g>
+    <g id="spatial-gate">
+      <rect x="297" y="218" width="280" height="108" rx="4" fill="#fcf2eb"/>
+      <text class="body bold imageInk" x="312" y="243">Spatial gate</text>
+      <text class="body math imageInk" x="409" y="243">p<tspan dy="3" font-size="12">v</tspan></text>
+      <g aria-label="Illustrative spatial gate with lower strength over the bars">
+        <rect x="313" y="257" width="104" height="52" fill="#bf744b"/>
+        <path d="M326 296 H339 V309 H326 Z M352 270 H365 V309 H352 Z M378 283 H391 V309 H378 Z" fill="#f4ddc9"/>
+        <path d="M326 283 H339 V296 H326 Z M352 257 H365 V270 H352 Z M378 270 H391 V283 H378 Z" fill="#d69a72"/>
+        <rect x="313" y="257" width="104" height="52" fill="url(#cells)"/>
+      </g>
+      <text class="small" x="430" y="275">Less watermark</text>
+      <text class="small" x="430" y="294">over the bars</text>
+    </g>
+    <path class="arrow" d="M584 152 H625"/>
+    <path class="arrow" d="M584 271 H625"/>
+
+    <g id="text-injection">
+      <text class="head textInk" x="638" y="123">Text</text>
+      <text class="body" x="638" y="151">Bias green-list logits</text>
+      <text class="body" x="638" y="173">in proportion to the token gate.</text>
+      <g aria-label="Additional bias on selected token logits">
+        <path d="M886 167 H1008" stroke="#a4b0b6"/>
+        <path d="M892 167 V148 H905 V167 M916 167 V139 H929 V167 M940 167 V154 H953 V167 M964 167 V145 H977 V167 M988 167 V151 H1001 V167" fill="#bbc6cc"/>
+        <path d="M916 139 V126 H929 V139 Z M964 145 V132 H977 V145 Z" fill="#438c80"/>
+        <text class="small sub" x="888" y="188">Token logits</text>
+      </g>
+    </g>
+    <g id="visual-injection">
+      <text class="head imageInk" x="638" y="243">Image</text>
+      <text class="body bold" x="638" y="271">Track A</text>
+      <text class="body" x="710" y="271">Bias Janus-Pro visual token logits.</text>
+      <text class="body bold" x="638" y="300">Track B</text>
+      <text class="body" x="710" y="300">Modulate the Show-o2 flow field.</text>
+    </g>
+  </g>
+
+  <path class="divider" d="M24 349 H1016 M514 365 V526"/>
+  <g id="keys" aria-label="b. Independent base keys and cross-modal binding">
+    <text class="letter" x="24" y="385">b</text>
+    <text class="section" x="57" y="384">Dual-layer key anchoring</text>
+    <text class="body bold" x="32" y="441">Master key</text>
+    <path class="wire" d="M123 436 H258"/>
+    <path class="arrow" d="M258 436 V420 H284"/>
+    <path class="arrow" d="M258 436 V452 H284"/>
+    <path class="arrow" d="M258 452 V480 H381 V487"/>
+    <text class="small bindInk" x="267" y="476">Binding key</text>
+    <text class="small sub" x="132" y="426">HMAC-SHA256</text>
+    <text class="body bold textInk" x="297" y="425">Text base key</text>
+    <text class="body bold imageInk" x="297" y="457">Visual base key</text>
+    <text class="body" x="32" y="505">Preceding text</text>
+    <path class="arrow" d="M139 500 H166"/>
+    <text class="body" x="177" y="505">32-bit SimHash</text>
+    <path class="arrow" d="M292 500 H317"/>
+    <text class="body bold bindInk" x="328" y="505">Binding seed</text>
+  </g>
+  <g id="training" aria-label="c. Offline training updates the selector only">
+    <text class="letter" x="535" y="385">c</text>
+    <text class="section" x="568" y="384">Offline selector training</text>
+    <text class="body bold" x="542" y="426">Feature cache</text>
+    <path class="arrow" d="M659 420 H683"/>
+    <text class="body bold" x="694" y="426">Surrogate losses</text>
+    <path class="arrow" d="M832 420 H855"/>
+    <text class="body bold" x="865" y="426">GradNorm MGDA</text>
+    <text class="small sub" x="542" y="456">One pass through</text>
+    <text class="small sub" x="542" y="476">the frozen model</text>
+    <text class="small sub" x="542" y="496">stores .pt shards.</text>
+    <path d="M696 447 V457" stroke="#438c80" stroke-width="3"/>
+    <path d="M696 467 V477" stroke="#bf744b" stroke-width="3"/>
+    <path d="M696 487 V497" stroke="#827aa5" stroke-width="3"/>
+    <text class="small" x="706" y="457">Text fidelity</text>
+    <text class="small" x="706" y="477">Visual fidelity</text>
+    <text class="small" x="706" y="497">Robust detection</text>
+    <text class="small sub" x="865" y="456">Combine gradients</text>
+    <text class="small sub" x="865" y="476">and update only</text>
+    <text class="small sub" x="865" y="496">selector weights.</text>
+  </g>
+
+  <path class="divider" d="M24 544 H1016"/>
+  <g id="detection" aria-label="d. Detection from clean or attacked text and images">
+    <text class="letter" x="24" y="580">d</text>
+    <text class="section" x="57" y="579">Watermark detection</text>
+    <text class="body bold" x="32" y="637">Text–image pair</text>
+    <text class="small sub" x="32" y="660">Clean or attacked</text>
+    <path class="wire" d="M161 642 H194 M194 616 V668"/>
+    <path class="arrow" d="M194 616 H219"/>
+    <path class="arrow" d="M194 642 H219"/>
+    <path class="arrow" d="M194 668 H219"/>
+    <text class="body textInk" x="230" y="621">Text score</text>
+    <text class="body imageInk" x="230" y="647">Visual score</text>
+    <text class="body bindInk" x="230" y="673">Binding score</text>
+    <g class="body math">
+      <text x="340" y="621">Z<tspan dy="4" font-size="12">text</tspan></text>
+      <text x="340" y="647">Z<tspan dy="4" font-size="12">vis</tspan></text>
+      <text x="340" y="673">Z<tspan dy="4" font-size="12">bind</tspan></text>
+    </g>
+    <path class="wire" d="M381 616 H399 V668 H381 M381 642 H399"/>
+    <path class="arrow" d="M399 642 H424"/>
+    <rect x="432" y="601" width="272" height="83" rx="4" fill="#f2f1f6"/>
+    <text class="body bold" x="448" y="629">Calibrated Max-Stouffer</text>
+    <text class="body" x="448" y="659"><tspan class="math">S</tspan> = max(<tspan class="math">Z</tspan><tspan dy="4" font-size="12">text</tspan><tspan dy="-4">, </tspan><tspan class="math">Z</tspan><tspan dy="4" font-size="12">vis</tspan><tspan dy="-4">, </tspan><tspan class="math">Z</tspan><tspan dy="4" font-size="12">joint</tspan><tspan dy="-4">)</tspan></text>
+    <path class="wire" d="M704 642 H743"/>
+    <path class="arrow" d="M743 642 V623 H773"/>
+    <path class="arrow" d="M743 642 V661 H773"/>
+    <text class="body bold" x="785" y="628">Watermark decision</text>
+    <text class="body bold" x="785" y="666">Splicing flag</text>
+  </g>
+</svg>

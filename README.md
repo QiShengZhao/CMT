@@ -17,30 +17,9 @@ CM-LTW is a modular, backbone-agnostic watermarking framework for unified multim
 
 ## System Architecture
 
-```mermaid
-flowchart TD
-    A["Interleaved Prompt / Context"] --> B["UnifiedBackboneAdapter (Frozen Janus-Pro / Show-o2)"]
-    B -->|"Text Stream: H_t, A_t2v, r_text, r_vis"| C["CrossModalSelector g_theta (<1M Params + Stochastic Gating)"]
-    B -->|"Visual Stream: Prior, Prompt-to-Grid Attn -> M_hat_v"| C
-    C -->|"Dynamic Budget p_t, p_v in [0, 1]"| D["DualLayerKeyManager (k_text, k_vis + 32-bit SimHash LSH)"]
-    D --> E1["TextWatermarkInjector (Selective Green-list Logit Bias)"]
-    D --> E2["VisualWatermarkInjector (Track A: AR Logit Bias / Track B: Spatial FM Modulation)"]
-    E1 --> F["Watermarked Interleaved Output"]
-    E2 --> F
+![CM-LTW architecture showing token and spatial watermark gates, dual-layer key anchoring, offline selector training, and calibrated detection.](docs/figures/cm-ltw-architecture.svg)
 
-    subgraph Offline Training Path
-        B -.->|"Single-Pass Cache"| G[("Feature Cache (.pt)")]
-        G --> C
-        C --> H["Differentiable Surrogates (L_text, L_vis, L_det+rob)"]
-        H --> I["GradNorm MGDA Solver (Update theta Only)"]
-        I -.-> C
-    end
-
-    subgraph Detection Path
-        F --> J["Attack Suite / Channel"]
-        J --> K["CalibratedMaxStoufferDetector (Z_text, Z_vis, Z_bind -> S_final)"]
-    end
-```
+**Figure 1. Selective watermarking across text and image generation.** **a,** The chart and gate values are schematic. A weaker token gate reduces the logit bias on “42,” while a weaker spatial gate reduces watermark strength over the plotted bars. **b,** Independent base keys support detection in either modality. A keyed SimHash-derived seed also binds the visual watermark to the preceding text. **c,** Cached backbone features let GradNorm MGDA train the selector offline. **d,** The detector combines text, visual, and binding evidence into $Z_{\mathrm{joint}}$ and compares the strongest branch with a calibrated threshold.
 
 ---
 
