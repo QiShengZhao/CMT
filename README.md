@@ -57,7 +57,16 @@ Evaluated with `delta_text=4.5, delta_vis=3.2` (peak VRAM `18.34 GB`):
 
 ### 3. Cross-Architecture Validation on Track B (`Show-o2-1.5B`, AR + Flow Matching)
 
-In Track B Stage C1/C2 evaluations (`14.31 GB` peak VRAM, `0.0%` clean FPR, `delta_text=3.5, gamma_vis=0.25`), the domain-adaptive selector (`sel_domain_adaptive_v2`) achieves **`100%`** Clean TPR, **`95.8%`** double-attack Rewrite+JPEG-50 TPR, **`100%`** Rewrite+Noise & Trunc+Crop-75 (sync) TPR, and **`1.000`** Splice AUROC (clean and JPEG-50), while preserving higher visual fidelity (`PSNR 22.79 dB`, `SSIM 0.8666`, `CLIPScore 29.481`) than `static_joint` (`PSNR 19.13 dB`, `SSIM 0.7838`, `73.3%` Rewrite+JPEG-50 TPR in Stage C1).
+Measured on the 200-sample Stage D1 public benchmark (`100 MS-COCO` natural captions + `100 ChartQA` numeric/chart queries, peak VRAM `16.67 GB`, calibrated `ltw_thresh=0.1273`, `delta_text=3.5, gamma_vis=0.25`, orthogonal `10+6` latent channels):
+
+| System | `applied_gain` | `LPIPS` ↓ | `FG_SSIM` ↑ | `PSNR` (dB) ↑ | `CLIP` ↑ | `JPG50(V)` | `Dbl Rew+JPG50` | `Dbl Rew+Noise` | `Dbl Trunc+Crop75Sync` | `Splice J50` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `no_wm` (Emp. FPR) | `1.000` | `0.0000` | `1.0000` | `100.0` | `29.200` | `0.5%` | `2.0%` | `1.5%` | `1.0%` | `0.4634` |
+| `static_joint` ($t=0$) | `1.000` | `0.2030` | `0.7430` | `19.69` | `29.046` | `98.0%` | `98.0%` | `96.0%` | `89.0%` | `0.9832` |
+| `ltw_cal_plus_static_mid` | `1.000` | `0.1071` | `0.8396` | `23.46` | `29.083` | `99.5%` | `99.5%` | `100.0%` | `94.5%` | `0.9974` |
+| **`cm_ltw_adaptive_v2`** | `0.998` | **`0.0900`** | **`0.8753`** | **`24.00`** | **`29.248`** | **`99.5%`** | **`99.5%`** | **`100.0%`** | **`94.5%`** | **`0.9977`** |
+
+Across all 200 public samples at iso-energy (`applied_gain=0.998`), `cm_ltw_adaptive_v2` matches `ltw_cal_plus_static_mid` across single attacks, all three compound double attacks (`Qwen2.5-3B` rewrite + JPEG-50/Noise, truncation + Crop-75 sync), and post-JPEG splicing (`0.9977` AUROC) while reducing overall `LPIPS` by `16.0%` (`0.1071 -> 0.0900`) and improving `FG_SSIM` by `+0.0357` (driven by automatically lowering redundant natural-image gain to `0.835` on `MS-COCO` while boosting stiff chart gain to `1.161` on `ChartQA`). Detailed per-domain breakdowns are in [STAGE_D1_LARGE200_RESULTS.md](docs/STAGE_D1_LARGE200_RESULTS.md).
 
 ---
 
@@ -76,7 +85,9 @@ CMT/
 │   ├── DEVELOPMENT_DOC.md              # Architecture & module specification (ZH)
 │   ├── EXPERIMENT_PLAN.md              # Experiment design & RQ matrix (ZH)
 │   ├── PRELIMINARY_EXPERIMENT_REPORT.md# Phase 1-3 PoC report (ZH)
-│   └── STAGE2_FORMAL_RESULTS.md        # Formal Track A benchmark report (ZH)
+│   ├── STAGE2_FORMAL_RESULTS.md        # Formal Track A benchmark report (ZH)
+│   ├── STAGE_D1_LARGE200_RESULTS.md    # Stage D1 200-sample public benchmark (ZH)
+│   └── results/stage_d1_large200_summary.json
 ├── scripts/
 │   ├── 01_extract_cache.py             # Extract offline feature cache shards
 │   ├── 02_train_selector.py            # Train CrossModalSelector with MGDA
@@ -178,3 +189,5 @@ python scripts/02_train_selector.py --config configs/selector_mgda.yaml
 - [Experiment Plan (ZH)](docs/EXPERIMENT_PLAN.md)
 - [Preliminary Experiment Report (ZH)](docs/PRELIMINARY_EXPERIMENT_REPORT.md)
 - [Stage 2 Formal Results Report (ZH)](docs/STAGE2_FORMAL_RESULTS.md)
+- [Stage D1 200-Sample Public Benchmark Report (ZH)](docs/STAGE_D1_LARGE200_RESULTS.md)
+- [Stage D1 Machine-Readable Summary (JSON)](docs/results/stage_d1_large200_summary.json)
