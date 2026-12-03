@@ -6,6 +6,7 @@ import time
 import numpy as np
 import pandas as pd
 from PIL import Image
+from scipy.linalg import sqrtm
 from scipy.stats import norm
 import torch
 import yaml
@@ -33,7 +34,7 @@ def build_public_200_suite(
     n_chartqa: int = 100,
 ) -> list[dict]:
     """Build 200-sample public benchmark: 100 MS-COCO natural + 100 ChartQA numeric."""
-    caps = json.loads(coco_json.read_text(encoding="utf-8"))[:n_coco]
+    caps = json.loads(Path(coco_json).read_text(encoding="utf-8"))[:n_coco]
     suite: list[dict] = []
     for i, item in enumerate(caps):
         cap = item["caption"].strip()
@@ -99,6 +100,22 @@ def compute_lpips_batch(
         d = lpips_fn(xa, xb).view(-1).cpu().tolist()
         vals.extend([float(x) for x in d])
     return vals
+
+
+def compute_clip_fid(feats_a: np.ndarray, feats_b: np.ndarray, eps: float = 1e-6) -> float:
+    """Fréchet Distance on 512-d normalized CLIP image embeddings."""
+    if len(feats_a) < 2 or len(feats_b) < 2:
+        return 0.0
+    mu_a = np.mean(feats_a, axis=0)
+    mu_b = np.mean(feats_b, axis=0)
+    sig_a = np.cov(feats_a, rowvar=False) + eps * np.eye(feats_a.shape[1])
+    sig_b = np.cov(feats_b, rowvar=False) + eps * np.eye(feats_b.shape[1])
+    covmean, _ = sqrtm(sig_a @ sig_b, disp=False)
+    if np.iscomplexobj(covmean):
+        covmean = covmean.real
+    diff = mu_a - mu_b
+    fd = float(np.sum(diff ** 2) + np.trace(sig_a + sig_b - 2.0 * covmean))
+    return max(0.0, fd)
 
 
 def _summarize_d1(recs: list[dict], detector: CalibratedMaxStoufferDetector, tau_sync: float) -> dict:
@@ -167,6 +184,8 @@ def main() -> None:
     parser.add_argument("--ckpt", type=str, default="outputs/checkpoints/show_o2_b1/selector.pt")
     parser.add_argument("--n-coco", type=int, default=100)
     parser.add_argument("--n-chartqa", type=int, default=100)
+    parser.add_argument("--coco-json", type=str, default="data/coco/captions_100.json")
+    parser.add_argument("--text-batch-size", type=int, default=16)
     parser.add_argument("--batch-size-gen", type=int, default=8)
     parser.add_argument("--batch-size-inv", type=int, default=12)
     parser.add_argument("--delta-text", type=float, default=3.5)
@@ -198,7 +217,11 @@ def main() -> None:
     selector.load_state_dict(torch.load(args.ckpt, map_location=device, weights_only=True))
     selector.eval()
 
-    suite = build_public_200_suite(n_coco=args.n_coco, n_chartqa=args.n_chartqa)
+    suite = build_public_200_suite(
+        coco_json=Path(args.coco_json),
+        n_coco=args.n_coco,
+        n_chartqa=args.n_chartqa,
+    )
     n = len(suite)
     print(f"[Stage D1] Public suite size={n} (COCO={args.n_coco}, ChartQA={args.n_chartqa})", flush=True)
 
@@ -230,34 +253,40 @@ def main() -> None:
     for kind, t_mode in [("no_wm", "no_wm"), ("static", "static"), ("ltw_cal", "ltw_entropy")]:
         t_k = time.time()
         lst = []
-        for idx, it in enumerate(suite):
-            txt, txt_ids, ents, p_t_list = adapter.generate_text_with_stats(
-                prompt=it["text_prompt"],
-                max_new_tokens=it["max_new_tokens"],
+        tb = max(1, int(args.text_batch_size))
+        for start in range(0, n, tb):
+            end = min(n, start + tb)
+            chunk = suite[start:end]
+            batch_out = adapter.generate_text_batch_with_stats(
+                prompts=[it["text_prompt"] for it in chunk],
+                max_new_tokens_list=[it["max_new_tokens"] for it in chunk],
                 mode=t_mode,
                 text_injector=text_inj if t_mode != "no_wm" else None,
                 ltw_entropy_thresh=calibrated_ltw_thresh,
             )
-            if kind == "no_wm":
-                all_no_wm_ents.extend(ents)
-            p_t_mean = float(np.mean(p_t_list)) if p_t_list else 0.0
-            r_text_eff = p_t_mean * min(1.0, float(len(txt_ids)) / 96.0)
-            z_t_clean = compute_text_z_score(txt_ids, km, adapter.vocab_size, gamma=0.25)
-            trunc_ids = txt_ids[: max(4, len(txt_ids) // 2)]
-            z_t_trunc = compute_text_z_score(trunc_ids, km, adapter.vocab_size, gamma=0.25)
-            num_acc = chartqa_relaxed_accuracy(txt, it["gt_val"]) if it["gt_val"] is not None else None
-            lst.append({
-                **it,
-                "idx": idx,
-                "txt": txt,
-                "txt_ids": txt_ids,
-                "text_len": len(txt_ids),
-                "p_t_mean": p_t_mean,
-                "r_text_eff": r_text_eff,
-                "z_t_clean": z_t_clean,
-                "z_t_trunc": z_t_trunc,
-                "num_acc": num_acc,
-            })
+            for offset, (txt, txt_ids, ents, p_t_list) in enumerate(batch_out):
+                idx = start + offset
+                it = suite[idx]
+                if kind == "no_wm":
+                    all_no_wm_ents.extend(ents)
+                p_t_mean = float(np.mean(p_t_list)) if p_t_list else 0.0
+                r_text_eff = p_t_mean * min(1.0, float(len(txt_ids)) / 96.0)
+                z_t_clean = compute_text_z_score(txt_ids, km, adapter.vocab_size, gamma=0.25)
+                trunc_ids = txt_ids[: max(4, len(txt_ids) // 2)]
+                z_t_trunc = compute_text_z_score(trunc_ids, km, adapter.vocab_size, gamma=0.25)
+                num_acc = chartqa_relaxed_accuracy(txt, it["gt_val"]) if it["gt_val"] is not None else None
+                lst.append({
+                    **it,
+                    "idx": idx,
+                    "txt": txt,
+                    "txt_ids": txt_ids,
+                    "text_len": len(txt_ids),
+                    "p_t_mean": p_t_mean,
+                    "r_text_eff": r_text_eff,
+                    "z_t_clean": z_t_clean,
+                    "z_t_trunc": z_t_trunc,
+                    "num_acc": num_acc,
+                })
         if kind == "no_wm" and all_no_wm_ents:
             calibrated_ltw_thresh = float(np.quantile(all_no_wm_ents, 0.60))
             print(f"[Stage D1] Calibrated 60th-pct ltw_thresh = {calibrated_ltw_thresh:.4f}", flush=True)
@@ -287,6 +316,8 @@ def main() -> None:
 
     ref_images: list[Image.Image] = []
     ref_cfg_maps: list[torch.Tensor] = []
+    ref_clip_embs: np.ndarray = np.zeros((0, 512), dtype=np.float32)
+    clip_fid_by_sys: dict[str, dict[str, float]] = {}
     ref_var_median: float = 0.025
     var_telemetry: dict = {}
     mode_records: dict[str, list[dict]] = {}
@@ -360,6 +391,16 @@ def main() -> None:
 
         clip_scores = clip_eval.score_batch(gen_imgs, [it["image_prompt"] for it in suite])
         clip_img_sims = clip_eval.image_sim_batch(gen_imgs, ref_images)
+        cur_clip_embs = clip_eval.get_image_embeddings(gen_imgs, batch_size=32)
+        if sys_name == "no_wm":
+            ref_clip_embs = cur_clip_embs
+        c_mask = np.array([it["domain"] == "coco_nat" for it in suite], dtype=bool)
+        q_mask = np.array([it["domain"] == "chartqa_sci" for it in suite], dtype=bool)
+        clip_fid_by_sys[sys_name] = {
+            "overall": round(compute_clip_fid(cur_clip_embs, ref_clip_embs), 5),
+            "coco_nat": round(compute_clip_fid(cur_clip_embs[c_mask], ref_clip_embs[c_mask]), 5),
+            "chartqa_sci": round(compute_clip_fid(cur_clip_embs[q_mask], ref_clip_embs[q_mask]), 5),
+        }
         lpips_vals = compute_lpips_batch(lpips_fn, gen_imgs, ref_images, device=device, batch_size=16)
         fid_list = [compute_spatial_fidelity(ref_images[i], gen_imgs[i], ref_cfg_maps[i]) for i in range(n)]
 
@@ -518,10 +559,16 @@ def main() -> None:
 
         c_recs = [r for r in recs if r["domain"] == "coco_nat"]
         q_recs = [r for r in recs if r["domain"] == "chartqa_sci"]
+        ov_d = _summarize_d1(recs, detector, tau_sync)
+        cn_d = _summarize_d1(c_recs, detector, tau_sync)
+        cq_d = _summarize_d1(q_recs, detector, tau_sync)
+        ov_d["clip_fid"] = clip_fid_by_sys[sys_name]["overall"]
+        cn_d["clip_fid"] = clip_fid_by_sys[sys_name]["coco_nat"]
+        cq_d["clip_fid"] = clip_fid_by_sys[sys_name]["chartqa_sci"]
         summary["systems"][sys_name] = {
-            "overall": _summarize_d1(recs, detector, tau_sync),
-            "coco_nat": _summarize_d1(c_recs, detector, tau_sync),
-            "chartqa_sci": _summarize_d1(q_recs, detector, tau_sync),
+            "overall": ov_d,
+            "coco_nat": cn_d,
+            "chartqa_sci": cq_d,
         }
         ov = summary["systems"][sys_name]["overall"]
         print(

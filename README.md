@@ -25,48 +25,56 @@ CM-LTW is a modular, backbone-agnostic watermarking framework for unified multim
 
 ## Key Experimental Results
 
-### 1. ChartQA-200 Pareto Frontier (`Janus-Pro-7B 4-bit`, Unbudget-Locked MGDA)
+> Full 4-stage large-scale benchmark report (including per-domain breakdowns, ablations, and observed limitations): [LARGE_SCALE_BENCHMARK_RESULTS.md](docs/LARGE_SCALE_BENCHMARK_RESULTS.md).
 
-Measured on 200 public `ChartQA` test charts using middle-layer attention $A_{t\to v}^{\text{mid}}$ (where numerical tokens exhibit `+21.7%` higher cross-modal attention: `0.1591` vs `0.1307`).
+### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
-| `delta` | Method | ChartQA Relaxed Acc | `mean_z_text` | TPR ($Z > 2.712$) | Mean Gate `p_t` | Num / Non-Num `p_t` (Avoidance Ratio) |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| — | `no_wm` | `0.395` | `-0.373` | `1.0%` (Emp. FPR) | `0.000` | — |
-| `3.5` | `static` | `0.345` (-5.0%) | `5.569` | `88.5%` | `1.000` | `1.000` / `1.000` (1.00x) |
-| `3.5` | `ltw_entropy_only` | `0.405` | `3.641` | `68.0%` | `0.506` | `0.342` / `0.538` (1.57x) |
-| `3.5` | **`cm_ltw`** | **`0.445`** (+10.0% vs static) | `2.359` | `45.5%` | `0.322` | `0.165` / `0.355` (**2.15x**) |
-| `4.5` | `static` | `0.280` (-11.5%) | `7.545` | `93.0%` | `1.000` | `1.000` / `1.000` (1.00x) |
-| `4.5` | `ltw_entropy_only` | `0.410` | `4.302` | `75.5%` | `0.462` | `0.314` / `0.490` (1.56x) |
-| `4.5` | **`cm_ltw`** | **`0.445`** (+16.5% vs static) | `3.554` | **`68.5%`** | `0.377` | `0.210` / `0.409` (**1.95x**) |
-| `5.5` | `static` | `0.210` (-18.5%) | `9.430` | `97.0%` | `1.000` | `1.000` / `1.000` (1.00x) |
-| `5.5` | `ltw_entropy_only` | `0.390` | `3.190` | `60.5%` | `0.260` | `0.158` / `0.279` (1.77x) |
-| `5.5` | **`cm_ltw`** | **`0.400`** (+19.0% vs static) | **`3.295`** | **`62.0%`** | `0.270` | `0.134` / `0.298` (**2.22x**) |
+Measured across `600` public samples (`300 MS-COCO` natural captions + `300 ChartQA` numeric/chart queries, peak VRAM `16.68 GB`, calibrated `ltw_thresh=0.1232`, `delta_text=3.5`, `gamma_vis=0.25`, `contrast_gamma=1.5`, `invert_steps=15`, `tau_sync=4.0258`, `sidak_threshold=2.7119`; [JSON](docs/results/stage_d2_large600_summary.json)):
 
-At iso-detection (`~68.5%` TPR@1%FPR), `cm_ltw` (`delta=4.5`) outperforms `ltw_entropy_only` (`delta=3.5`, `68.0%` TPR) by `+4.0%` ChartQA accuracy and `static` by `+16.5%`. At `delta=5.5`, `cm_ltw` simultaneously outperforms `ltw_entropy_only` on both accuracy and TPR.
-
-### 2. Joint Multimodal Attack Robustness (`Janus-Pro-7B 4-bit`, 50 ChartQA + Images)
-
-Evaluated with `delta_text=4.5, delta_vis=3.2` (peak VRAM `18.34 GB`):
-
-| Method | ChartQA Acc | CLIPScore | PSNR (dB) | Clean | Rewrite-Txt (`Qwen-3B`) | Trunc-50% | JPEG-50 (`Linear` → `Max-Stouffer`) | Noise (`Linear` → `Max-Stouffer`) | Splice AUROC |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `no_wm` | `0.420` | `21.728` | `∞` | `2.0%` (FPR) | `0.0%` | `4.0%` | `0.0%` → `2.0%` | `0.0%` → `2.0%` | — |
-| `static` | `0.240` (-18%) | `21.788` | `13.06` | `100%` | `100%` | `100%` | `100%` → `100%` | `100%` → `100%` | `1.000` |
-| `ltw + static_vis` | `0.420` | `21.696` | `13.05` | `100%` | `100%` | `100%` | `82.0%` → `86.0%` | `84.0%` → `92.0%` | `0.9996` |
-| **`cm_ltw` (Ours)** | **`0.420`** (+18%) | **`22.117`** | **`14.01`** (+0.95 dB) | **`100%`** | **`100%`** | **`100%`** | `66.0%` → **`84.0%`** (+18%) | `70.0%` → **`84.0%`** (+14%) | **`0.9510`** |
-
-### 3. Cross-Architecture Validation on Track B (`Show-o2-1.5B`, AR + Flow Matching)
-
-Measured on the 200-sample Stage D1 public benchmark (`100 MS-COCO` natural captions + `100 ChartQA` numeric/chart queries, peak VRAM `16.67 GB`, calibrated `ltw_thresh=0.1273`, `delta_text=3.5, gamma_vis=0.25`, orthogonal `10+6` latent channels):
-
-| System | `applied_gain` | `LPIPS` ↓ | `FG_SSIM` ↑ | `PSNR` (dB) ↑ | `CLIP` ↑ | `JPG50(V)` | `Dbl Rew+JPG50` | `Dbl Rew+Noise` | `Dbl Trunc+Crop75Sync` | `Splice J50` |
+| System ($N=600$) | `NumAcc` (Chart) | `applied_gain` (All / Nat / Chart) | `LPIPS` ↓ | `FG_SSIM` ↑ | `PSNR` ↑ | `CLIP-FID` ↓ (All / Nat / Chart) | `Dbl Rew+JPG50` | `Dbl Rew+Noise` | `Dbl Trunc+Crop75` (All / Chart) | `Splice J50` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `no_wm` (Emp. FPR) | `1.000` | `0.0000` | `1.0000` | `100.0` | `29.200` | `0.5%` | `2.0%` | `1.5%` | `1.0%` | `0.4634` |
-| `static_joint` ($t=0$) | `1.000` | `0.2030` | `0.7430` | `19.69` | `29.046` | `98.0%` | `98.0%` | `96.0%` | `89.0%` | `0.9832` |
-| `ltw_cal_plus_static_mid` | `1.000` | `0.1071` | `0.8396` | `23.46` | `29.083` | `99.5%` | `99.5%` | `100.0%` | `94.5%` | `0.9974` |
-| **`cm_ltw_adaptive_v2`** | `0.998` | **`0.0900`** | **`0.8753`** | **`24.00`** | **`29.248`** | **`99.5%`** | **`99.5%`** | **`100.0%`** | **`94.5%`** | **`0.9977`** |
+| `no_wm` (Emp. FPR) | `0.9333` | `1.000` | `0.0000` | `1.0000` | `100.0` | `0.0000` | `1.17%` | `0.33%` | `0.83%` / `1.00%` | `0.4771` |
+| `static_joint` ($t=0$) | `0.8367` | `1.000` | `0.2122` | `0.7286` | `19.36` | `0.04230` / `0.03162` / `0.09256` | `95.83%` | `95.67%` | `89.33%` / `78.67%` | `0.9899` |
+| `ltw_cal_plus_static_mid` | **`0.9133`** | `1.000` | `0.1049` | `0.8362` | `23.36` | **`0.03545`** / `0.02330` / **`0.08003`** | **`99.33%`** | **`99.83%`** | **`92.83%`** / **`85.67%`** | **`0.9976`** |
+| **`cm_ltw_adaptive_v2`** | **`0.9133`** | `0.996` (`0.852` / `1.141`) | **`0.0884`** | **`0.8699`** | **`23.78`** | `0.03767` / **`0.01689`** / `0.09009` | **`99.33%`** | `99.67%` | `90.50%` / `81.33%` | `0.9966` |
 
-Across all 200 public samples at iso-energy (`applied_gain=0.998`), `cm_ltw_adaptive_v2` matches `ltw_cal_plus_static_mid` across single attacks, all three compound double attacks (`Qwen2.5-3B` rewrite + JPEG-50/Noise, truncation + Crop-75 sync), and post-JPEG splicing (`0.9977` AUROC) while reducing overall `LPIPS` by `16.0%` (`0.1071 -> 0.0900`) and improving `FG_SSIM` by `+0.0357` (driven by automatically lowering redundant natural-image gain to `0.835` on `MS-COCO` while boosting stiff chart gain to `1.161` on `ChartQA`). Detailed per-domain breakdowns are in [STAGE_D1_LARGE200_RESULTS.md](docs/STAGE_D1_LARGE200_RESULTS.md).
+- **Verified gains (`N=600`)**: Recovering ChartQA `NumAcc` from `0.8367` (`static_joint`) to `0.9133`, `cm_ltw_adaptive_v2` cuts overall `LPIPS` by `15.7%` vs `ltw_cal_plus_static_mid` (`0.1049 -> 0.0884`) and raises `FG_SSIM` (`0.8362 -> 0.8699`, COCO `0.7988 -> 0.8655`) at iso-energy (`applied_gain=0.996`), while keeping `Dbl Rew+JPG50=99.33%`, `Dbl Rew+Noise=99.67%`, and `Splice J50 AUROC=0.9966`.
+- **Component ablation ($N=100$: `50 MS-COCO` + `50 ChartQA`, [JSON](docs/results/stage_c3_ablation100_summary.json))**: Moving from `sel_exact_rms` (`FG_SSIM=0.8831`, Chart `DblJ50=74.0%`) $\to$ `+inv_aware` (`Chart DblJ50=90.0%`) $\to$ `sel_domain_adaptive_v2` lifts overall `Dbl Rew+JPG50` to `99.0%` (Chart `98.0%` vs `static_mid 92.0%`), `Dbl Rew+Noise` to `100.0%`, and `Splice J50` to `0.9985` while maintaining `FG_SSIM=0.8752` (`+0.0290` over `static_mid`).
+- **Observed trade-offs**: Adaptive boosting on `ChartQA` (`applied_gain=1.141`) lowers `coco_nat clip_fid` by `27.5%` (`0.02330 -> 0.01689`) but raises `chartqa_sci clip_fid` (`0.08003 -> 0.09009`, overall `0.03767` vs `0.03545`), and `ChartQA` 75%-crop detection remains lower than `ltw_cal_plus_static_mid` (`81.33%` vs `85.67%`).
+
+### 2. Track A: ChartQA-500 Pareto Frontier (`Janus-Pro-7B 4-bit`, Unbudget-Locked MGDA)
+
+Measured on `500` public `ChartQA` test queries (`n_train=60`, peak VRAM `18.34 GB`; [JSON](docs/results/stage_t1_chartqa500_pareto_summary.json)):
+
+| `delta` | Method | ChartQA Relaxed Acc | `mean_z_text` | TPR ($Z > 2.712$) | Mean Gate `p_t` | Num / Non-Num `p_t` |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| — | `no_wm` | `0.396` | `-0.475` | `0.6%` (Emp. FPR) | `0.000` | — |
+| `3.5` | `static` | `0.306` | `5.492` | `87.6%` | `1.000` | `1.000` / `1.000` |
+| `3.5` | `ltw_entropy_only` | `0.374` | `3.514` | `65.8%` | `0.503` | `0.347` / `0.537` |
+| `3.5` | `cm_ltw` | **`0.402`** | `2.293` | `40.4%` | `0.330` | **`0.181`** / `0.363` |
+| `4.5` | `static` | `0.256` | `7.507` | `92.6%` | `1.000` | `1.000` / `1.000` |
+| `4.5` | `ltw_entropy_only` | **`0.360`** | `3.899` | **`69.4%`** | `0.449` | `0.321` / `0.477` |
+| `4.5` | `cm_ltw` | `0.350` | `3.384` | `62.6%` | `0.385` | **`0.228`** / `0.418` |
+| `5.5` | `static` | `0.174` | `9.330` | `95.6%` | `1.000` | `1.000` / `1.000` |
+| `5.5` | `ltw_entropy_only` | **`0.392`** | `2.980` | `54.6%` | `0.251` | `0.155` / `0.272` |
+| `5.5` | `cm_ltw` | `0.370` | `3.159` | **`56.0%`** | `0.273` | **`0.138`** / `0.303` |
+
+Both selective methods prevent `static` accuracy collapse (`30.6% -> 17.4%`), and `cm_ltw` consistently suppresses numeric-token watermarking (`p_t_numeric = 0.138–0.228`); however, on short text-only ChartQA answers without budget locking, `cm_ltw` does not strictly Pareto-dominate `ltw_entropy_only`.
+
+### 3. Track A: Joint Multimodal Attack Robustness (`Janus-Pro-7B 4-bit`, $N=200$)
+
+Evaluated on `200` `ChartQA` + generated figure pairs (`delta_text=4.5`, `delta_vis=3.2`, peak VRAM `18.34 GB`, `sidak_threshold=2.712`; [JSON](docs/results/stage_t2_joint200_final_joint_summary.json)):
+
+| Method ($N=200$) | ChartQA Acc | CLIPScore | PSNR (dB) | `z_v` (Clean / JPG50) | Clean / RewTxt (`Qwen-3B`) | KeepTxt+JPG50 (`Linear` → `Šidák`) | KeepTxt+Noise (`Linear` → `Šidák`) | Splice AUROC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `no_wm` | `0.440` | `22.052` | `100.0` | `-0.00` / `0.06` | `4.5%` (FPR) / `2.0%` | `0.0%` → `2.0%` | `1.0%` → `2.0%` | — |
+| `static` | `0.285` | `21.941` | `12.93` | `30.20` / `1.86` | `100%` / `100%` | `100.0%` → **`100.0%`** | `100.0%` → **`100.0%`** | **`0.9999`** |
+| `ltw_entropy_only` (`static_vis`) | **`0.435`** | `22.078` | `13.25` | `30.23` / `1.82` | `100%` / `100%` | `84.5%` → `91.5%` | `88.0%` → `90.5%` | `0.9848` |
+| `cm_ltw` (VQ spatial mask) | `0.420` | **`22.251`** | **`14.19`** | `16.51` / `0.82` | `100%` / `100%` | `66.5%` → `84.5%` | `76.0%` → `86.0%` | `0.9443` |
+
+On discrete VQ-VAE (`Janus-Pro-7B`, where VQ re-encoding keeps `PSNR` at `12.93–14.19 dB`), naive spatial masking without Track B's exact-RMS normalization, invertibility weighting, and domain-adaptive gain trades `-7.0%` Šidák JPG50 TPR (`84.5%` vs `91.5%`) and `-0.0405` splice AUROC (`0.9443` vs `0.9848`) for `+0.94 dB` PSNR (`14.19` vs `13.25`), empirically highlighting the advantage of continuous Flow-Matching latent watermarking (`Show-o2`).
+
+*(Prior smaller-scale Stage D1 $N=200$ details remain archived in [STAGE_D1_LARGE200_RESULTS.md](docs/STAGE_D1_LARGE200_RESULTS.md).)*
 
 ---
 
@@ -87,11 +95,17 @@ CMT/
 │   ├── PRELIMINARY_EXPERIMENT_REPORT.md# Phase 1-3 PoC report (ZH)
 │   ├── STAGE2_FORMAL_RESULTS.md        # Formal Track A benchmark report (ZH)
 │   ├── STAGE_D1_LARGE200_RESULTS.md    # Stage D1 200-sample public benchmark (ZH)
-│   └── results/stage_d1_large200_summary.json
+│   ├── LARGE_SCALE_BENCHMARK_RESULTS.md# Full 4-stage large-scale benchmark report (ZH)
+│   └── results/
+│       ├── stage_d1_large200_summary.json
+│       ├── stage_d2_large600_summary.json
+│       ├── stage_c3_ablation100_summary.json
+│       ├── stage_t1_chartqa500_pareto_summary.json
+│       └── stage_t2_joint200_final_joint_summary.json
 ├── scripts/
 │   ├── 01_extract_cache.py             # Extract offline feature cache shards
 │   ├── 02_train_selector.py            # Train CrossModalSelector with MGDA
-│   ├── run_stage2_chartqa_pareto.py    # ChartQA-200 Pareto frontier (Janus-Pro-7B)
+│   ├── run_stage2_chartqa_pareto.py    # ChartQA-200/500 Pareto frontier (Janus-Pro-7B)
 │   ├── run_stage2_visual_spatial.py    # Visual spatial selectivity evaluation
 │   ├── run_final_joint_7b.py           # 7B joint dual-modality attack evaluation
 │   ├── run_phase3_transfer_7b.py       # 1B -> 7B 4-bit zero-shot transfer
@@ -100,7 +114,8 @@ CMT/
 │   ├── run_stage_b2_joint_eval.py
 │   ├── run_stage_c1_showo2_v2.py       # Show-o2 v2 joint attack suite
 │   ├── run_stage_c2_adaptive_ablation.py
-│   ├── run_stage_d1_large200.py        # Large-scale 200-sample Show-o2 evaluation
+│   ├── run_stage_d1_large200.py        # Large-scale 200/600-sample Show-o2 evaluation
+│   ├── run_large_scale_pipeline.py     # Resumable 4-stage large-scale benchmark runner
 │   └── plot_paper_figures.py           # Generate paper figures
 ├── src/cmltw/
 │   ├── types.py                        # Shared signal & detection dataclasses
@@ -177,6 +192,8 @@ python scripts/02_train_selector.py --config configs/selector_mgda.yaml
   - `python scripts/run_stage_c1_showo2_v2.py`
   - `python scripts/run_stage_c2_adaptive_ablation.py`
   - `python scripts/run_stage_d1_large200.py`
+- **Large-Scale 4-Stage Pipeline**:
+  - `python scripts/run_large_scale_pipeline.py` — Runs Show-o2 (`N=600` + `N=100` ablation) and Janus-Pro-7B 4-bit (`N=500` + `N=200`) sequentially with resume support
 - **Paper Figures**:
   - `python scripts/plot_paper_figures.py`
 
@@ -190,4 +207,5 @@ python scripts/02_train_selector.py --config configs/selector_mgda.yaml
 - [Preliminary Experiment Report (ZH)](docs/PRELIMINARY_EXPERIMENT_REPORT.md)
 - [Stage 2 Formal Results Report (ZH)](docs/STAGE2_FORMAL_RESULTS.md)
 - [Stage D1 200-Sample Public Benchmark Report (ZH)](docs/STAGE_D1_LARGE200_RESULTS.md)
-- [Stage D1 Machine-Readable Summary (JSON)](docs/results/stage_d1_large200_summary.json)
+- [Large-Scale 4-Stage Benchmark Report (ZH)](docs/LARGE_SCALE_BENCHMARK_RESULTS.md)
+- [Large-Scale JSON Summaries](docs/results/)

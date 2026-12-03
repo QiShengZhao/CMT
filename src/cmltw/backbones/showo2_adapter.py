@@ -308,6 +308,146 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
         )
         return txt, gen, ent
 
+    @torch.inference_mode()
+    def generate_text_batch_with_stats(
+        self,
+        prompts: List[str],
+        max_new_tokens_list: List[int],
+        mode: str = "no_wm",
+        text_injector: Optional[TextWatermarkInjector] = None,
+        ltw_entropy_thresh: float = 0.35,
+        temperature: float = 0.8,
+        top_p: float = 0.95,
+    ) -> List[Tuple[str, List[int], List[float], List[float]]]:
+        """Batched left-padded KV-cache text generation for no_wm, static, and ltw_entropy."""
+        b = len(prompts)
+        if b == 0:
+            return []
+        sys_ids = self.tokenizer("system\nYou are a helpful assistant.<|im_end|>", add_special_tokens=False)["input_ids"]
+        role_a = self.tokenizer("\n<|im_start|>user\n", add_special_tokens=False)["input_ids"]
+        role_b = self.tokenizer("\n<|im_start|>assistant\n", add_special_tokens=False)["input_ids"]
+
+        prompt_seqs = [
+            [self.showo_token_ids["bos_id"]]
+            + sys_ids
+            + role_a
+            + self.tokenizer(p, add_special_tokens=False)["input_ids"]
+            + role_b
+            for p in prompts
+        ]
+        max_len = max(len(s) for s in prompt_seqs)
+        pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.showo_token_ids["eos_id"]
+
+        input_ids = torch.full((b, max_len), int(pad_id), dtype=torch.long, device=self.device)
+        valid_mask = torch.zeros((b, max_len), dtype=torch.bool, device=self.device)
+        prev_toks: List[int] = []
+        cur_positions: List[int] = []
+        for i, seq in enumerate(prompt_seqs):
+            l_i = len(seq)
+            input_ids[i, max_len - l_i :] = torch.tensor(seq, dtype=torch.long, device=self.device)
+            valid_mask[i, max_len - l_i :] = True
+            prev_toks.append(int(seq[-1]))
+            cur_positions.append(l_i)
+
+        # Show-o2's custom qwen2.py passes attention_mask directly into SDPA without 4D expansion
+        position_ids = (valid_mask.long().cumsum(dim=-1) - 1).clamp_min(0)
+        causal_2d = torch.tril(torch.ones((max_len, max_len), dtype=torch.bool, device=self.device))
+        eye_2d = torch.eye(max_len, dtype=torch.bool, device=self.device)
+        attn_mask_4d = ((causal_2d.unsqueeze(0) & valid_mask.unsqueeze(1)) | eye_2d.unsqueeze(0)).unsqueeze(1)
+
+        generated: List[List[int]] = [[] for _ in range(b)]
+        ent_lists: List[List[float]] = [[] for _ in range(b)]
+        p_t_lists: List[List[float]] = [[] for _ in range(b)]
+        finished = [m <= 0 for m in max_new_tokens_list]
+
+        eos_id = self.showo_token_ids["eos_id"]
+        tok_eos_id = self.tokenizer.eos_token_id
+        log_v = float(np.log(self.vocab_size))
+        past_kv = None
+        max_steps = max(max_new_tokens_list)
+        ones_bool_col = torch.ones((b, 1), dtype=torch.bool, device=self.device)
+        next_pos_vec = torch.tensor(cur_positions, dtype=torch.long, device=self.device)
+
+        for _ in range(max_steps):
+            if all(finished):
+                break
+            out = self.model.showo(
+                input_ids=input_ids,
+                attention_mask=attn_mask_4d,
+                position_ids=position_ids,
+                use_cache=True,
+                past_key_values=past_kv,
+                output_hidden_states=False,
+            )
+            past_kv = out.past_key_values
+            logits = out.logits[:, -1, :].float()
+
+            probs_raw = F.softmax(logits, dim=-1)
+            norm_ents = (-(probs_raw * torch.log(probs_raw.clamp_min(1e-12))).sum(dim=-1) / log_v).tolist()
+
+            for i in range(b):
+                if finished[i]:
+                    continue
+                ne = float(norm_ents[i])
+                ent_lists[i].append(ne)
+                p_step = 0.0
+                if mode == "static" and text_injector is not None:
+                    p_step = 1.0
+                    logits[i : i + 1] = text_injector.apply_logit_bias(
+                        logits[i : i + 1], prev_token_id=prev_toks[i], p_t=torch.tensor([[1.0]], device=self.device)
+                    )
+                elif mode == "ltw_entropy" and text_injector is not None and ne >= ltw_entropy_thresh:
+                    p_step = 1.0
+                    logits[i : i + 1] = text_injector.apply_logit_bias(
+                        logits[i : i + 1], prev_token_id=prev_toks[i], p_t=torch.tensor([[1.0]], device=self.device)
+                    )
+                p_t_lists[i].append(p_step)
+
+            if temperature <= 1e-4:
+                next_toks = torch.argmax(logits, dim=-1).tolist()
+            else:
+                scaled = logits / temperature
+                sorted_logits, sorted_indices = torch.sort(scaled, descending=True)
+                cum_probs = torch.cumsum(F.softmax(sorted_logits, dim=-1), dim=-1)
+                remove_mask = cum_probs > top_p
+                remove_mask[:, 1:] = remove_mask[:, :-1].clone()
+                remove_mask[:, 0] = False
+                sorted_logits[remove_mask] = float("-inf")
+                probs = F.softmax(sorted_logits, dim=-1)
+                next_toks = sorted_indices.gather(-1, torch.multinomial(probs, num_samples=1)).squeeze(-1).tolist()
+
+            next_step_ids = []
+            for i, nt in enumerate(next_toks):
+                nt = int(nt)
+                if not finished[i]:
+                    if nt == eos_id or (tok_eos_id is not None and nt == tok_eos_id):
+                        finished[i] = True
+                        nt = int(eos_id)
+                    else:
+                        generated[i].append(nt)
+                        prev_toks[i] = nt
+                        if len(generated[i]) >= max_new_tokens_list[i]:
+                            finished[i] = True
+                else:
+                    nt = int(eos_id)
+                next_step_ids.append(nt)
+
+            input_ids = torch.tensor(next_step_ids, dtype=torch.long, device=self.device).unsqueeze(1)
+            position_ids = next_pos_vec.unsqueeze(1)
+            next_pos_vec = next_pos_vec + 1
+            valid_mask = torch.cat([valid_mask, ones_bool_col], dim=1)
+            attn_mask_4d = valid_mask[:, None, None, :]
+
+        return [
+            (
+                self.tokenizer.decode(generated[i], skip_special_tokens=True),
+                generated[i],
+                ent_lists[i],
+                p_t_lists[i],
+            )
+            for i in range(b)
+        ]
+
     def _prepare_t2i_inputs(self, prompts: List[str], guidance_scale: float = 5.0):
         from models import omni_attn_mask_naive  # type: ignore
         from models.misc import prepare_gen_input  # type: ignore

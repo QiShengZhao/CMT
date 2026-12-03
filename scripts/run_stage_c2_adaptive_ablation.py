@@ -22,6 +22,7 @@ from cmltw.selector.network import CrossModalSelector
 from cmltw.watermark import DualLayerKeyManager, TextWatermarkInjector, VisualFMInjector
 from diagnose_showo2_fm import compute_spatial_fidelity
 from run_stage_b2_joint_eval import _build_b2_asymmetric_suite, _sync_z_to_equiv_z
+from run_stage_d1_large200 import build_public_200_suite
 
 
 def _summarize_c2(recs: list[dict], detector: CalibratedMaxStoufferDetector, tau_sync: float) -> dict:
@@ -69,6 +70,10 @@ def main() -> None:
     parser.add_argument("--ckpt", type=str, default="outputs/checkpoints/show_o2_b1/selector.pt")
     parser.add_argument("--num-per-regime", type=int, default=12)
     parser.add_argument("--batch-size", type=int, default=6)
+    parser.add_argument("--batch-size-inv", type=int, default=12)
+    parser.add_argument("--text-batch-size", type=int, default=16)
+    parser.add_argument("--public-suite", action="store_true")
+    parser.add_argument("--coco-json", type=str, default="data/coco/captions_500.json")
     parser.add_argument("--delta-text", type=float, default=3.5)
     parser.add_argument("--ltw-thresh", type=float, default=0.139)
     parser.add_argument("--gamma-vis", type=float, default=0.25)
@@ -100,9 +105,22 @@ def main() -> None:
     selector.load_state_dict(torch.load(args.ckpt, map_location=device, weights_only=True))
     selector.eval()
 
-    suite = _build_b2_asymmetric_suite(num_per_regime=args.num_per_regime)
+    if args.public_suite:
+        raw_suite = build_public_200_suite(
+            coco_json=Path(args.coco_json),
+            n_coco=args.num_per_regime,
+            n_chartqa=args.num_per_regime,
+        )
+        suite = []
+        for it in raw_suite:
+            suite.append({
+                **it,
+                "regime": "regime1_short_sci_nat_img" if it["domain"] == "coco_nat" else "regime2_long_gen_sci_img",
+            })
+    else:
+        suite = _build_b2_asymmetric_suite(num_per_regime=args.num_per_regime)
     n = len(suite)
-    print(f"[Stage C2] Suite size={n} ({args.num_per_regime} nat + {args.num_per_regime} chart)", flush=True)
+    print(f"[Stage C2] Suite size={n} ({args.num_per_regime} nat + {args.num_per_regime} chart, public={args.public_suite})", flush=True)
 
     adapter = ShowO2Adapter(num_inference_steps=20)
     print("[Stage C2] Loading Show-o2-1.5B...", flush=True)
@@ -115,31 +133,35 @@ def main() -> None:
     vis_inj = VisualFMInjector(km, gamma_vis=args.gamma_vis, orthogonal_channels=True, bind_channel_frac=0.375)
     detector = CalibratedMaxStoufferDetector(target_fpr=0.01, correction="sidak")
 
-    # 1. Generate shared texts ONCE: no_wm + calibrated ltw_cal
+    # 1. Generate shared texts ONCE: no_wm + calibrated ltw_cal (batched)
     t_txt = time.time()
     texts_by_kind: dict[str, list[dict]] = {"no_wm": [], "ltw_cal": []}
+    tb = max(1, int(args.text_batch_size))
     for kind in ("no_wm", "ltw_cal"):
         t_mode = "no_wm" if kind == "no_wm" else "ltw_entropy"
-        for it in suite:
-            txt, txt_ids, _, p_t_list = adapter.generate_text_with_stats(
-                prompt=it["text_prompt"],
-                max_new_tokens=it["max_new_tokens"],
+        for start in range(0, n, tb):
+            end = min(n, start + tb)
+            chunk = suite[start:end]
+            batch_out = adapter.generate_text_batch_with_stats(
+                prompts=[it["text_prompt"] for it in chunk],
+                max_new_tokens_list=[it["max_new_tokens"] for it in chunk],
                 mode=t_mode,
                 text_injector=text_inj if t_mode != "no_wm" else None,
                 ltw_entropy_thresh=args.ltw_thresh,
             )
-            p_t_mean = float(np.mean(p_t_list)) if p_t_list else 0.0
-            r_text_eff = p_t_mean * min(1.0, float(len(txt_ids)) / 96.0)
-            z_t_clean = compute_text_z_score(txt_ids, km, adapter.vocab_size, gamma=0.25)
-            trunc_ids = txt_ids[: max(4, len(txt_ids) // 2)]
-            z_t_trunc = compute_text_z_score(trunc_ids, km, adapter.vocab_size, gamma=0.25)
-            texts_by_kind[kind].append({
-                "txt": txt,
-                "txt_ids": txt_ids,
-                "r_text_eff": r_text_eff,
-                "z_t_clean": z_t_clean,
-                "z_t_trunc": z_t_trunc,
-            })
+            for txt, txt_ids, _, p_t_list in batch_out:
+                p_t_mean = float(np.mean(p_t_list)) if p_t_list else 0.0
+                r_text_eff = p_t_mean * min(1.0, float(len(txt_ids)) / 96.0)
+                z_t_clean = compute_text_z_score(txt_ids, km, adapter.vocab_size, gamma=0.25)
+                trunc_ids = txt_ids[: max(4, len(txt_ids) // 2)]
+                z_t_trunc = compute_text_z_score(trunc_ids, km, adapter.vocab_size, gamma=0.25)
+                texts_by_kind[kind].append({
+                    "txt": txt,
+                    "txt_ids": txt_ids,
+                    "r_text_eff": r_text_eff,
+                    "z_t_clean": z_t_clean,
+                    "z_t_trunc": z_t_trunc,
+                })
     print(f"[Stage C2] Generated shared no_wm + ltw_cal texts in {time.time() - t_txt:.1f}s", flush=True)
 
     # 2. Visual generation & inversion across 5 modes
@@ -159,7 +181,7 @@ def main() -> None:
             ("static_mid", "static_mid_velocity", None, False, 1.0, False, False, False),
             ("sel_exact_rms", "mid_velocity", selector, True, args.contrast_gamma, True, False, False),
             ("sel_inv_aware", "mid_velocity", selector, True, args.contrast_gamma, True, True, False),
-            ("sel_domain_adaptive", "mid_velocity", selector, True, args.contrast_gamma, True, True, True),
+            ("sel_domain_adaptive_v2", "mid_velocity", selector, True, args.contrast_gamma, True, True, True),
         ]
 
     ref_images: list[Image.Image] = []
@@ -240,8 +262,8 @@ def main() -> None:
         z_b_spliced_jpg50 = []
 
         for atk_name, atk_list in attack_imgs.items():
-            for start in range(0, n, args.batch_size):
-                end = min(n, start + args.batch_size)
+            for start in range(0, n, args.batch_size_inv):
+                end = min(n, start + args.batch_size_inv)
                 z0_hat_b = adapter.invert_image_batch(
                     atk_list[start:end], img_prompts[start:end], steps=args.invert_steps
                 )

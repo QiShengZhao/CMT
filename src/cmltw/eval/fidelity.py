@@ -75,6 +75,18 @@ class CLIPScoreEvaluator:
             scores.extend([float(x) for x in cos.cpu().tolist()])
         return scores
 
+    @torch.inference_mode()
+    def get_image_embeddings(self, images: List[Image.Image], batch_size: int = 32) -> np.ndarray:
+        """Return normalized 512-d CLIP image embeddings [N, 512] on CPU."""
+        feats = []
+        for start in range(0, len(images), batch_size):
+            chunk = images[start : start + batch_size]
+            inputs = self.processor(images=chunk, return_tensors="pt").to(self.device)
+            emb = self.model.get_image_features(**inputs)
+            emb = emb / emb.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+            feats.append(emb.float().cpu().numpy())
+        return np.concatenate(feats, axis=0) if feats else np.zeros((0, 512), dtype=np.float32)
+
     def unload(self) -> None:
         del self.model
         del self.processor
