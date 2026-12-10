@@ -13,12 +13,29 @@ class VisualFMInjector:
         coupling_ratio: float = 0.25,
         orthogonal_channels: bool = False,
         bind_channel_frac: float = 0.375,
+        tile_size: int | None = None,
     ) -> None:
         self.key_manager = key_manager
         self.gamma_vis = gamma_vis
         self.coupling_ratio = coupling_ratio
         self.orthogonal_channels = orthogonal_channels
         self.bind_channel_frac = bind_channel_frac
+        self.tile_size = tile_size
+
+    def _sample_pattern(
+        self,
+        c: int,
+        h: int,
+        w: int,
+        generator: torch.Generator,
+    ) -> torch.Tensor:
+        if self.tile_size is not None and self.tile_size > 0:
+            p = int(self.tile_size)
+            tile = torch.randn((1, c, p, p), generator=generator, dtype=torch.float32)
+            rh = (h + p - 1) // p
+            rw = (w + p - 1) // p
+            return tile.repeat(1, 1, rh, rw)[:, :, :h, :w]
+        return torch.randn((1, c, h, w), generator=generator, dtype=torch.float32)
 
     def build_watermark_pattern(
         self,
@@ -38,12 +55,12 @@ class VisualFMInjector:
         if self.orthogonal_channels and c >= 2:
             c_bind = max(1, min(c - 1, int(round(c * self.bind_channel_frac))))
             c_base = c - c_bind
-            pat_base = torch.randn((1, c_base, h, w), generator=g_base, dtype=torch.float32)
-            pat_bind = torch.randn((1, c_bind, h, w), generator=g_bind, dtype=torch.float32)
+            pat_base = self._sample_pattern(c_base, h, w, g_base)
+            pat_bind = self._sample_pattern(c_bind, h, w, g_bind)
             pattern = torch.cat([pat_base, pat_bind], dim=1).to(device=device, dtype=dtype)
         else:
-            pat_base = torch.randn((1, c, h, w), generator=g_base, dtype=torch.float32).to(device=device, dtype=dtype)
-            pat_bind = torch.randn((1, c, h, w), generator=g_bind, dtype=torch.float32).to(device=device, dtype=dtype)
+            pat_base = self._sample_pattern(c, h, w, g_base).to(device=device, dtype=dtype)
+            pat_bind = self._sample_pattern(c, h, w, g_bind).to(device=device, dtype=dtype)
             # Variance-preserving combination when coupling_ratio in (0, 1)
             w_base = (1.0 - self.coupling_ratio)
             w_bind = self.coupling_ratio

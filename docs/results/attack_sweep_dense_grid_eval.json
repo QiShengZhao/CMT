@@ -1,0 +1,1189 @@
+{
+  "threshold": 2.7119428130006376,
+  "grids": {
+    "coarse_3 (current)": [
+      1.0,
+      0.75,
+      0.5
+    ],
+    "dense_to_0.5": [
+      1.0,
+      0.95,
+      0.9,
+      0.85,
+      0.8,
+      0.75,
+      0.7,
+      0.65,
+      0.6,
+      0.55,
+      0.5
+    ],
+    "dense_to_0.3": [
+      1.0,
+      0.95,
+      0.9,
+      0.85,
+      0.8,
+      0.75,
+      0.7,
+      0.65,
+      0.6,
+      0.55,
+      0.5,
+      0.45,
+      0.4,
+      0.35,
+      0.3
+    ],
+    "dense_to_0.2": [
+      1.0,
+      0.95,
+      0.9,
+      0.85,
+      0.8,
+      0.75,
+      0.7,
+      0.65,
+      0.6,
+      0.55,
+      0.5,
+      0.45,
+      0.4,
+      0.35,
+      0.3,
+      0.25,
+      0.2
+    ]
+  },
+  "rate": {
+    "coarse_3 (current)": {
+      "no_wm": {
+        "crop75": {
+          "image_only": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.01,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.015,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        }
+      },
+      "fixed": {
+        "crop75": {
+          "image_only": {
+            "all": 0.85,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.7
+          },
+          "joint_clean": {
+            "all": 0.87,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.74
+          },
+          "joint_rew1": {
+            "all": 0.855,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.71
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.625,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.27
+          },
+          "joint_clean": {
+            "all": 0.71,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.42
+          },
+          "joint_rew1": {
+            "all": 0.64,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.3
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.01,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.595,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.19
+          },
+          "joint_rew1": {
+            "all": 0.015,
+            "coco_nat": 0.02,
+            "chartqa_sci": 0.01
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.41,
+            "coco_nat": 0.77,
+            "chartqa_sci": 0.05
+          },
+          "joint_clean": {
+            "all": 0.615,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.23
+          },
+          "joint_rew1": {
+            "all": 0.42,
+            "coco_nat": 0.79,
+            "chartqa_sci": 0.05
+          }
+        }
+      },
+      "spatial_g1": {
+        "crop75": {
+          "image_only": {
+            "all": 0.675,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.35
+          },
+          "joint_clean": {
+            "all": 0.74,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.48
+          },
+          "joint_rew1": {
+            "all": 0.695,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.39
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.51,
+            "coco_nat": 0.94,
+            "chartqa_sci": 0.08
+          },
+          "joint_clean": {
+            "all": 0.635,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.27
+          },
+          "joint_rew1": {
+            "all": 0.51,
+            "coco_nat": 0.94,
+            "chartqa_sci": 0.08
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.24,
+            "coco_nat": 0.47,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.245,
+            "coco_nat": 0.48,
+            "chartqa_sci": 0.01
+          }
+        }
+      },
+      "adaptive_v2": {
+        "crop75": {
+          "image_only": {
+            "all": 0.855,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.74
+          },
+          "joint_clean": {
+            "all": 0.905,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.81
+          },
+          "joint_rew1": {
+            "all": 0.86,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.75
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.55,
+            "coco_nat": 0.76,
+            "chartqa_sci": 0.34
+          },
+          "joint_clean": {
+            "all": 0.74,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.48
+          },
+          "joint_rew1": {
+            "all": 0.56,
+            "coco_nat": 0.78,
+            "chartqa_sci": 0.34
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.02,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.14,
+            "coco_nat": 0.27,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.15,
+            "coco_nat": 0.29,
+            "chartqa_sci": 0.01
+          }
+        }
+      }
+    },
+    "dense_to_0.5": {
+      "no_wm": {
+        "crop75": {
+          "image_only": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.01,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.015,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        }
+      },
+      "fixed": {
+        "crop75": {
+          "image_only": {
+            "all": 0.84,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.68
+          },
+          "joint_clean": {
+            "all": 0.86,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.72
+          },
+          "joint_rew1": {
+            "all": 0.845,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.69
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.605,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.24
+          },
+          "joint_clean": {
+            "all": 0.685,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.37
+          },
+          "joint_rew1": {
+            "all": 0.61,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.25
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.02,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.39,
+            "coco_nat": 0.72,
+            "chartqa_sci": 0.06
+          },
+          "joint_clean": {
+            "all": 0.61,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.22
+          },
+          "joint_rew1": {
+            "all": 0.395,
+            "coco_nat": 0.72,
+            "chartqa_sci": 0.07
+          }
+        }
+      },
+      "spatial_g1": {
+        "crop75": {
+          "image_only": {
+            "all": 0.67,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.34
+          },
+          "joint_clean": {
+            "all": 0.74,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.48
+          },
+          "joint_rew1": {
+            "all": 0.68,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.36
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.48,
+            "coco_nat": 0.93,
+            "chartqa_sci": 0.03
+          },
+          "joint_clean": {
+            "all": 0.625,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.25
+          },
+          "joint_rew1": {
+            "all": 0.48,
+            "coco_nat": 0.93,
+            "chartqa_sci": 0.03
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.225,
+            "coco_nat": 0.45,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.235,
+            "coco_nat": 0.47,
+            "chartqa_sci": 0.0
+          }
+        }
+      },
+      "adaptive_v2": {
+        "crop75": {
+          "image_only": {
+            "all": 0.85,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.72
+          },
+          "joint_clean": {
+            "all": 0.905,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.81
+          },
+          "joint_rew1": {
+            "all": 0.865,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.75
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.525,
+            "coco_nat": 0.77,
+            "chartqa_sci": 0.28
+          },
+          "joint_clean": {
+            "all": 0.71,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.42
+          },
+          "joint_rew1": {
+            "all": 0.53,
+            "coco_nat": 0.78,
+            "chartqa_sci": 0.28
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.115,
+            "coco_nat": 0.22,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.13,
+            "coco_nat": 0.25,
+            "chartqa_sci": 0.01
+          }
+        }
+      }
+    },
+    "dense_to_0.3": {
+      "no_wm": {
+        "crop75": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.005,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.01,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.015,
+            "coco_nat": 0.01,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        }
+      },
+      "fixed": {
+        "crop75": {
+          "image_only": {
+            "all": 0.8,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.6
+          },
+          "joint_clean": {
+            "all": 0.84,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.68
+          },
+          "joint_rew1": {
+            "all": 0.81,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.62
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.585,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.2
+          },
+          "joint_clean": {
+            "all": 0.675,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.35
+          },
+          "joint_rew1": {
+            "all": 0.585,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.2
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.335,
+            "coco_nat": 0.65,
+            "chartqa_sci": 0.02
+          },
+          "joint_clean": {
+            "all": 0.595,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.19
+          },
+          "joint_rew1": {
+            "all": 0.34,
+            "coco_nat": 0.66,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.345,
+            "coco_nat": 0.65,
+            "chartqa_sci": 0.04
+          },
+          "joint_clean": {
+            "all": 0.61,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.22
+          },
+          "joint_rew1": {
+            "all": 0.35,
+            "coco_nat": 0.66,
+            "chartqa_sci": 0.04
+          }
+        }
+      },
+      "spatial_g1": {
+        "crop75": {
+          "image_only": {
+            "all": 0.655,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.31
+          },
+          "joint_clean": {
+            "all": 0.72,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.44
+          },
+          "joint_rew1": {
+            "all": 0.655,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.31
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.44,
+            "coco_nat": 0.87,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.61,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.22
+          },
+          "joint_rew1": {
+            "all": 0.45,
+            "coco_nat": 0.89,
+            "chartqa_sci": 0.01
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.165,
+            "coco_nat": 0.33,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.18,
+            "coco_nat": 0.36,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.205,
+            "coco_nat": 0.41,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.205,
+            "coco_nat": 0.41,
+            "chartqa_sci": 0.0
+          }
+        }
+      },
+      "adaptive_v2": {
+        "crop75": {
+          "image_only": {
+            "all": 0.815,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.65
+          },
+          "joint_clean": {
+            "all": 0.89,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.78
+          },
+          "joint_rew1": {
+            "all": 0.825,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.67
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.475,
+            "coco_nat": 0.73,
+            "chartqa_sci": 0.22
+          },
+          "joint_clean": {
+            "all": 0.685,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.37
+          },
+          "joint_rew1": {
+            "all": 0.485,
+            "coco_nat": 0.73,
+            "chartqa_sci": 0.24
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.055,
+            "coco_nat": 0.11,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.06,
+            "coco_nat": 0.12,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.07,
+            "coco_nat": 0.13,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.08,
+            "coco_nat": 0.15,
+            "chartqa_sci": 0.01
+          }
+        }
+      }
+    },
+    "dense_to_0.2": {
+      "no_wm": {
+        "crop75": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.0,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.005,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.01
+          },
+          "joint_rew1": {
+            "all": 0.01,
+            "coco_nat": 0.0,
+            "chartqa_sci": 0.02
+          }
+        }
+      },
+      "fixed": {
+        "crop75": {
+          "image_only": {
+            "all": 0.78,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.56
+          },
+          "joint_clean": {
+            "all": 0.82,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.64
+          },
+          "joint_rew1": {
+            "all": 0.79,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.58
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.575,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.18
+          },
+          "joint_clean": {
+            "all": 0.67,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.34
+          },
+          "joint_rew1": {
+            "all": 0.585,
+            "coco_nat": 0.97,
+            "chartqa_sci": 0.2
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.335,
+            "coco_nat": 0.65,
+            "chartqa_sci": 0.02
+          },
+          "joint_clean": {
+            "all": 0.59,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.18
+          },
+          "joint_rew1": {
+            "all": 0.34,
+            "coco_nat": 0.66,
+            "chartqa_sci": 0.02
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.335,
+            "coco_nat": 0.64,
+            "chartqa_sci": 0.03
+          },
+          "joint_clean": {
+            "all": 0.605,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.21
+          },
+          "joint_rew1": {
+            "all": 0.34,
+            "coco_nat": 0.65,
+            "chartqa_sci": 0.03
+          }
+        }
+      },
+      "spatial_g1": {
+        "crop75": {
+          "image_only": {
+            "all": 0.65,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.3
+          },
+          "joint_clean": {
+            "all": 0.72,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.44
+          },
+          "joint_rew1": {
+            "all": 0.65,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.3
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.435,
+            "coco_nat": 0.86,
+            "chartqa_sci": 0.01
+          },
+          "joint_clean": {
+            "all": 0.6,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.2
+          },
+          "joint_rew1": {
+            "all": 0.445,
+            "coco_nat": 0.88,
+            "chartqa_sci": 0.01
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.16,
+            "coco_nat": 0.32,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.17,
+            "coco_nat": 0.34,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.19,
+            "coco_nat": 0.38,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.19,
+            "coco_nat": 0.38,
+            "chartqa_sci": 0.0
+          }
+        }
+      },
+      "adaptive_v2": {
+        "crop75": {
+          "image_only": {
+            "all": 0.805,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.63
+          },
+          "joint_clean": {
+            "all": 0.87,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.74
+          },
+          "joint_rew1": {
+            "all": 0.82,
+            "coco_nat": 0.98,
+            "chartqa_sci": 0.66
+          }
+        },
+        "crop50": {
+          "image_only": {
+            "all": 0.46,
+            "coco_nat": 0.72,
+            "chartqa_sci": 0.2
+          },
+          "joint_clean": {
+            "all": 0.675,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.35
+          },
+          "joint_rew1": {
+            "all": 0.465,
+            "coco_nat": 0.72,
+            "chartqa_sci": 0.21
+          }
+        },
+        "crop30": {
+          "image_only": {
+            "all": 0.055,
+            "coco_nat": 0.11,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.06,
+            "coco_nat": 0.12,
+            "chartqa_sci": 0.0
+          }
+        },
+        "crop50_jpeg50": {
+          "image_only": {
+            "all": 0.06,
+            "coco_nat": 0.12,
+            "chartqa_sci": 0.0
+          },
+          "joint_clean": {
+            "all": 0.585,
+            "coco_nat": 1.0,
+            "chartqa_sci": 0.17
+          },
+          "joint_rew1": {
+            "all": 0.065,
+            "coco_nat": 0.13,
+            "chartqa_sci": 0.0
+          }
+        }
+      }
+    }
+  }
+}

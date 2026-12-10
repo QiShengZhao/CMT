@@ -663,6 +663,8 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
         adaptive_gain_ref: Optional[float] = None,
         gain_min: float = 0.85,
         gain_max: float = 1.35,
+        p_v_floor: float = 0.0,
+        norm_mode: str = "rms",
     ) -> List[Dict]:
         """
         Unified Flow Matching image generation supporting same-seed comparison across:
@@ -793,17 +795,23 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
                     if preserve_energy:
                         if spatial_contrast_gamma != 1.0:
                             p_v_map = p_v_map.clamp_min(1e-4).pow(spatial_contrast_gamma)
-                        if exact_rms:
+                        if norm_mode == "l1":
+                            for _ in range(2):
+                                mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
+                                p_v_map = (p_v_map / mean_p).clamp(max(0.15, float(p_v_floor)), 2.0)
+                            mean_final = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
+                            p_v_map = p_v_map / mean_final
+                        elif exact_rms:
                             mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
-                            p_v_map = (p_v_map / mean_p).clamp(0.25, 2.2)
+                            p_v_map = (p_v_map / mean_p).clamp(max(0.25, float(p_v_floor)), 2.2)
                             for _ in range(2):
                                 rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
-                                p_v_map = (p_v_map / rms).clamp(0.15, 2.2)
+                                p_v_map = (p_v_map / rms).clamp(max(0.15, float(p_v_floor)), 2.2)
                             rms_final = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
                             p_v_map = p_v_map / rms_final
                         else:
                             rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
-                            p_v_map = (p_v_map / rms).clamp(0.1, 2.0)
+                            p_v_map = (p_v_map / rms).clamp(max(0.1, float(p_v_floor)), 2.0)
                     if adaptive_gain_ref is not None:
                         gain = (x1_raw_var_vec.clamp_min(1e-4) / float(adaptive_gain_ref)).pow(0.35).clamp(
                             float(gain_min), float(gain_max)

@@ -25,7 +25,21 @@ CM-LTW is a modular, backbone-agnostic watermarking framework for unified multim
 
 ## Key Experimental Results
 
-> Full 4-stage large-scale benchmark report (including per-domain breakdowns, ablations, and observed limitations): [LARGE_SCALE_BENCHMARK_RESULTS.md](docs/LARGE_SCALE_BENCHMARK_RESULTS.md).
+> Full 4-stage large-scale benchmark report: [LARGE_SCALE_BENCHMARK_RESULTS.md](docs/LARGE_SCALE_BENCHMARK_RESULTS.md).  
+> Leak-free unified $N=200$ report (with L1-norm + foreground-floored FM visual carrier & frequency-stratified Unigram text watermark): [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
+
+### 0. Leak-Free Unified Benchmark (`Show-o2-1.5B`, $N=200$, Dual-End Upgraded V3)
+
+Measured on `200` public samples (`100 MS-COCO` + `100 ChartQA` without ground-truth prompt leak, `max_new_tokens=220`, `dense_to_0.3` crop sync, `sidak_threshold=2.7119`; [JSON](docs/results/unified_v3_200_summary.json)):
+
+| System ($N=200$) | `gain` | `CLIP-Text Sim`↑ | `LPIPS`↓ | `FG_SSIM`↑ | `Txt rew1 / rew2` | `rew1 + JPG15` | `rew1 + Crop75` | `rew1 + Crop50` | `rew1 + Crop30` | `rew1 + C50+J50` | `Splice J50` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `no_wm` (Emp. FPR) | `1.000` | `1.0000` | `0.0000` | `1.0000` | `0.0% / 0.5%` | `1.0%` | `0.0%` | `0.0%` | `1.0%` | `0.0%` | `0.5011` |
+| `baseline_kgw_fixed` | `1.000` | **`0.8126`** | `0.1044` | `0.8422` | `9.5% / 9.5%` | `94.5%` | `89.5%` | `73.5%` | `49.0%` | `47.0%` | `0.9990` |
+| `funi_plus_fixed` | `1.000` | `0.7857` | `0.1040` | `0.8415` | **`30.0% / 30.0%`** | `97.0%` | `93.0%` | `84.0%` | **`62.0%`** | **`62.0%`** | `0.9979` |
+| **`funi_plus_adap_l1f70`** | `1.001` | `0.7857` | **`0.1010`** | **`0.8536`** | **`30.0% / 30.0%`** | **`100.0%`** | **`99.5%`** | **`89.5%`** | `54.5%` | `53.0%` | **`1.0000`** |
+
+At iso-gain (`1.001`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` across all 10 `rew1 + image` attacks (`99.5%–100.0%` on `clean/jpeg50/jpeg15/noise08/resize25/blur2/crop75`, `89.5%` on `crop50`, `1.0000` `Splice J50`) while improving `LPIPS` (`0.1010`) and `FG_SSIM` (`0.8536`). Remaining trade-offs (`CLIP-Text Sim 0.7857 vs 0.8126`, extreme `crop30 / crop50_jpeg50` `54.5%/53.0% vs 62.0%` for `funi_plus_fixed`, ChartQA `CLIP-FID 0.16601 vs 0.14748`) are detailed in [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
 
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
@@ -96,12 +110,17 @@ CMT/
 │   ├── STAGE2_FORMAL_RESULTS.md        # Formal Track A benchmark report (ZH)
 │   ├── STAGE_D1_LARGE200_RESULTS.md    # Stage D1 200-sample public benchmark (ZH)
 │   ├── LARGE_SCALE_BENCHMARK_RESULTS.md# Full 4-stage large-scale benchmark report (ZH)
+│   ├── UNIFIED_V3_200_RESULTS.md       # Leak-free unified N=200 & bottleneck diagnosis (ZH)
 │   └── results/
+│       ├── attack_sweep_dense_grid_eval.json
+│       ├── attack_sweep_l1f70_summary.json
+│       ├── attack_sweep_summary.json
 │       ├── stage_d1_large200_summary.json
 │       ├── stage_d2_large600_summary.json
 │       ├── stage_c3_ablation100_summary.json
 │       ├── stage_t1_chartqa500_pareto_summary.json
-│       └── stage_t2_joint200_final_joint_summary.json
+│       ├── stage_t2_joint200_final_joint_summary.json
+│       └── unified_v3_200_summary.json
 ├── scripts/
 │   ├── 01_extract_cache.py             # Extract offline feature cache shards
 │   ├── 02_train_selector.py            # Train CrossModalSelector with MGDA
@@ -208,4 +227,5 @@ python scripts/02_train_selector.py --config configs/selector_mgda.yaml
 - [Stage 2 Formal Results Report (ZH)](docs/STAGE2_FORMAL_RESULTS.md)
 - [Stage D1 200-Sample Public Benchmark Report (ZH)](docs/STAGE_D1_LARGE200_RESULTS.md)
 - [Large-Scale 4-Stage Benchmark Report (ZH)](docs/LARGE_SCALE_BENCHMARK_RESULTS.md)
+- [Leak-Free Unified N=200 & Bottleneck Report (ZH)](docs/UNIFIED_V3_200_RESULTS.md)
 - [Large-Scale JSON Summaries](docs/results/)

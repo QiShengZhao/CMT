@@ -76,12 +76,30 @@ def compute_visual_ar_z_scores(
     return (vis_hits - expected) / std, (bind_hits - expected) / std
 
 
+def _build_fm_carrier(
+    c: int,
+    h: int,
+    w: int,
+    generator: torch.Generator,
+    device: torch.device,
+    tile_size: int | None = None,
+) -> torch.Tensor:
+    if tile_size is not None and tile_size > 0:
+        p = int(tile_size)
+        tile = torch.randn((1, c, p, p), generator=generator, dtype=torch.float32)
+        rh = (h + p - 1) // p
+        rw = (w + p - 1) // p
+        return tile.repeat(1, 1, rh, rw)[:, :, :h, :w].to(device)
+    return torch.randn((1, c, h, w), generator=generator, dtype=torch.float32).to(device)
+
+
 def compute_visual_fm_z_scores(
     recovered_noise: torch.Tensor,
     preceding_text: str,
     key_manager: DualLayerKeyManager,
     orthogonal_channels: bool = False,
     bind_channel_frac: float = 0.375,
+    tile_size: int | None = None,
 ) -> tuple[float, float]:
     """
     Compute (Z_vis, Z_bind) for Track B Flow Matching / Diffusion via normalized correlation
@@ -101,7 +119,7 @@ def compute_visual_fm_z_scores(
     g_bind = torch.Generator(device="cpu").manual_seed(bind_seed & ((1 << 63) - 1))
 
     if orthogonal_channels and x.ndim == 4 and x.shape[1] >= 2:
-        c = x.shape[1]
+        _, c, h, w = x.shape
         c_bind = max(1, min(c - 1, int(round(c * bind_channel_frac))))
         c_base = c - c_bind
         x_base = x[:, :c_base].reshape(-1)
@@ -109,8 +127,8 @@ def compute_visual_fm_z_scores(
         x_base = (x_base - x_base.mean()) / (x_base.std() + 1e-8)
         x_bind = (x_bind - x_bind.mean()) / (x_bind.std() + 1e-8)
 
-        pat_base = torch.randn(x_base.numel(), generator=g_base, dtype=torch.float32).to(x.device)
-        pat_bind = torch.randn(x_bind.numel(), generator=g_bind, dtype=torch.float32).to(x.device)
+        pat_base = _build_fm_carrier(c_base, h, w, g_base, x.device, tile_size=tile_size).reshape(-1)
+        pat_bind = _build_fm_carrier(c_bind, h, w, g_bind, x.device, tile_size=tile_size).reshape(-1)
         z_vis = float((x_base * pat_base).sum().item() / math.sqrt(x_base.numel()))
         z_bind = float((x_bind * pat_bind).sum().item() / math.sqrt(x_bind.numel()))
         return z_vis, z_bind
@@ -119,8 +137,13 @@ def compute_visual_fm_z_scores(
     n = flat.numel()
     flat = (flat - flat.mean()) / (flat.std() + 1e-8)
 
-    pat_base = torch.randn(n, generator=g_base, dtype=torch.float32).to(flat.device)
-    pat_bind = torch.randn(n, generator=g_bind, dtype=torch.float32).to(flat.device)
+    if x.ndim == 4 and tile_size is not None and tile_size > 0:
+        _, c, h, w = x.shape
+        pat_base = _build_fm_carrier(c, h, w, g_base, flat.device, tile_size=tile_size).reshape(-1)
+        pat_bind = _build_fm_carrier(c, h, w, g_bind, flat.device, tile_size=tile_size).reshape(-1)
+    else:
+        pat_base = torch.randn(n, generator=g_base, dtype=torch.float32).to(flat.device)
+        pat_bind = torch.randn(n, generator=g_bind, dtype=torch.float32).to(flat.device)
 
     z_vis = float((flat * pat_base).sum().item() / math.sqrt(n))
     z_bind = float((flat * pat_bind).sum().item() / math.sqrt(n))
@@ -134,12 +157,15 @@ def compute_visual_fm_z_scores_sync(
     orthogonal_channels: bool = True,
     bind_channel_frac: float = 0.375,
     area_scales: Sequence[float] = (1.0, 0.75, 0.50),
+    tile_size: int | None = None,
 ) -> tuple[float, float, int]:
     """
     Crop/shift-synchronized Flow Matching detector via multi-scale 2D valid cross-correlation.
     Tests candidate crop area scales (e.g., 1.0, 0.75, 0.50) and all valid integer spatial
     offsets (dy, dx) in latent space using fast conv2d, returning:
       (max_z_vis, max_z_bind, total_hypotheses_M)
+    When tile_size is set (periodic carrier with period p), each scale only searches the p x p
+    unique phase offsets, drastically reducing M and Sidak penalty for strong crops.
     Callers should apply Šidák/Bonferroni correction over total_hypotheses_M to control FPR.
     """
     import torch.nn.functional as F
@@ -165,8 +191,16 @@ def compute_visual_fm_z_scores_sync(
         c_base = c_bind = c
         x_base = x_bind = x
 
-    pat_base = torch.randn((1, c_base, h, w), generator=g_base, dtype=torch.float32).to(x.device)
-    pat_bind = torch.randn((1, c_bind, h, w), generator=g_bind, dtype=torch.float32).to(x.device)
+    if tile_size is not None and tile_size > 0:
+        p = int(tile_size)
+        tile_base = torch.randn((1, c_base, p, p), generator=g_base, dtype=torch.float32).to(x.device)
+        tile_bind = torch.randn((1, c_bind, p, p), generator=g_bind, dtype=torch.float32).to(x.device)
+        pat_base = pat_bind = None
+    else:
+        p = 0
+        tile_base = tile_bind = None
+        pat_base = torch.randn((1, c_base, h, w), generator=g_base, dtype=torch.float32).to(x.device)
+        pat_bind = torch.randn((1, c_bind, h, w), generator=g_bind, dtype=torch.float32).to(x.device)
 
     best_z_vis = -1e9
     best_z_bind = -1e9
@@ -183,8 +217,19 @@ def compute_visual_fm_z_scores_sync(
         xb = (xb - xb.mean()) / (xb.std() + 1e-8)
         xd = (xd - xd.mean()) / (xd.std() + 1e-8)
 
-        corr_v = F.conv2d(pat_base, xb) / math.sqrt(float(c_base * ch * cw))
-        corr_b = F.conv2d(pat_bind, xd) / math.sqrt(float(c_bind * ch * cw))
+        if p > 0:
+            th_pat = ch + p - 1
+            tw_pat = cw + p - 1
+            rh = (th_pat + p - 1) // p
+            rw = (tw_pat + p - 1) // p
+            pb = tile_base.repeat(1, 1, rh, rw)[:, :, :th_pat, :tw_pat]
+            pd = tile_bind.repeat(1, 1, rh, rw)[:, :, :th_pat, :tw_pat]
+        else:
+            pb = pat_base
+            pd = pat_bind
+
+        corr_v = F.conv2d(pb, xb) / math.sqrt(float(c_base * ch * cw))
+        corr_b = F.conv2d(pd, xd) / math.sqrt(float(c_bind * ch * cw))
 
         total_m += int(corr_v.numel())
         cur_v = float(corr_v.max().item())
