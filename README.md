@@ -61,6 +61,9 @@ At iso-gain (`1.000`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` a
 | `unigram_orig` (`seed=202406`) | `0.7961` | `8.145` | **`100.00%`** | **`47.50%`** | **`52.50%`** | **`100.00%`** | Unstratified FPR swings `0%–60%` across 10 seeds |
 | `funi_d45` (Ours) | `0.7857` | `11.008` | **`100.00%`** | `30.00%` | `30.00%` | **`100.00%`** | Eliminates seed FPR drift; `3.2×–60×` vs `kgw/synthid` on `rew1` |
 
+**Targeted Adaptive Background Attacks (`Show-o2-1.5B`, $N=200$, `B=2000` 95% Bootstrap CI; [JSON](docs/results/unified_v3_200_adaptive_bg_attack_summary.json)):**
+Against an adversary who specifically blurs and noises the bottom 60% low-sensitivity background while leaving the high-sensitivity foreground intact (`no_wm` oracle `FG_SSIM=0.9852`, `BG_SSIM=0.1392`), `funi_plus_adap_l1f70` sustains **`100.0%`** (`[1.000, 1.000]`) `image_only` & `joint rew1` TPR at `0.00%` empirical FPR and **`0.9999–1.0000`** `Splice AUROC` (vs `98.5%` / `0.9982` for `funi_plus_fixed`), showing the `p_v >= 0.70` foreground floor prevents background-only watermark removal even though mean $Z_v$ drops slightly (`9.97` vs `11.11` under white-box oracle).
+
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
 Measured across `600` public samples (`300 MS-COCO` natural captions + `300 ChartQA` numeric/chart queries, peak VRAM `16.68 GB`, calibrated `ltw_thresh=0.1232`, `delta_text=3.5`, `gamma_vis=0.25`, `contrast_gamma=1.5`, `invert_steps=15`, `tau_sync=4.0258`, `sidak_threshold=2.7119`; [JSON](docs/results/stage_d2_large600_summary.json)):
