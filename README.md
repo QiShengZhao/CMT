@@ -28,18 +28,18 @@ CM-LTW is a modular, backbone-agnostic watermarking framework for unified multim
 > Full 4-stage large-scale benchmark report: [LARGE_SCALE_BENCHMARK_RESULTS.md](docs/LARGE_SCALE_BENCHMARK_RESULTS.md).  
 > Leak-free unified $N=200$ report (with L1-norm + foreground-floored FM visual carrier & frequency-stratified Unigram text watermark): [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
 
-### 0. Leak-Free Unified Benchmark (`Show-o2-1.5B`, $N=200$, Dual-End Upgraded V3)
+### 0. Leak-Free Unified Benchmark (`Show-o2-1.5B`, $N=600$ & Regeneration $N=200$, Dual-End Upgraded V3)
 
-Measured on `200` public samples (`100 MS-COCO` + `100 ChartQA` without ground-truth prompt leak, `max_new_tokens=220`, `dense_to_0.3` crop sync, `sidak_threshold=2.7119`; [JSON](docs/results/unified_v3_200_summary.json)):
+Measured on `600` public samples (`300 MS-COCO` + `300 ChartQA` without ground-truth prompt leak, `max_new_tokens=220`, `400`-sample disjoint frequency calibration, `dense_to_0.3` crop sync, `sidak_threshold=2.7119`; [N=600 JSON](docs/results/unified_v3_600_summary.json), [N=200 Regen JSON](docs/results/unified_v3_200_regen_summary.json)):
 
-| System ($N=200$) | `gain` | `CLIP-Text Sim`↑ | `LPIPS`↓ | `FG_SSIM`↑ | `Txt rew1 / rew2` | `rew1 + JPG15` | `rew1 + Crop75` | `rew1 + Crop50` | `rew1 + Crop30` | `rew1 + C50+J50` | `Splice J50` |
+| System ($N=600$) | `gain` | `CLIP-Text Sim`↑ | `LPIPS`↓ | `FG_SSIM`↑ | `Txt rew1 / rew2` | `rew1 + JPG15` | `rew1 + Crop75` | `rew1 + Crop50` | `rew1 + Crop30` | `rew1 + C50+J50` | `Splice J50` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `no_wm` (Emp. FPR) | `1.000` | `1.0000` | `0.0000` | `1.0000` | `0.0% / 0.5%` | `1.0%` | `0.0%` | `0.0%` | `1.0%` | `0.0%` | `0.5011` |
-| `baseline_kgw_fixed` | `1.000` | **`0.8126`** | `0.1044` | `0.8422` | `9.5% / 9.5%` | `94.5%` | `89.5%` | `73.5%` | `49.0%` | `47.0%` | `0.9990` |
-| `funi_plus_fixed` | `1.000` | `0.7857` | `0.1040` | `0.8415` | **`30.0% / 30.0%`** | `97.0%` | `93.0%` | `84.0%` | **`62.0%`** | **`62.0%`** | `0.9979` |
-| **`funi_plus_adap_l1f70`** | `1.001` | `0.7857` | **`0.1010`** | **`0.8536`** | **`30.0% / 30.0%`** | **`100.0%`** | **`99.5%`** | **`89.5%`** | `54.5%` | `53.0%` | **`1.0000`** |
+| `no_wm` (Emp. FPR) | `1.000` | `1.0000` | `0.0000` | `1.0000` | `0.33% / 0.50%` | `0.50%` | `0.67%` | `0.67%` | `0.67%` | `0.67%` | `0.4969` |
+| `baseline_kgw_fixed` | `1.000` | **`0.8067`** | `0.1029` | `0.8381` | `10.83% / 8.67%` | `94.67%` | `91.00%` | `73.00%` | `48.33%` | `46.83%` | `0.9962` |
+| `funi_plus_fixed` | `1.000` | `0.7608` | `0.1032` | `0.8377` | **`41.67% / 33.17%`** | `96.83%` | `95.50%` | `88.50%` | **`69.83%`** | **`70.50%`** | `0.9954` |
+| **`funi_plus_adap_l1f70`** | `1.000` | `0.7608` | **`0.1012`** | **`0.8468`** | **`41.67% / 33.17%`** | **`98.67%`** | **`99.00%`** | **`90.17%`** | `65.17%` | `65.67%` | **`0.9991`** |
 
-At iso-gain (`1.001`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` across all 10 `rew1 + image` attacks (`99.5%–100.0%` on `clean/jpeg50/jpeg15/noise08/resize25/blur2/crop75`, `89.5%` on `crop50`, `1.0000` `Splice J50`) while improving `LPIPS` (`0.1010`) and `FG_SSIM` (`0.8536`). Remaining trade-offs (`CLIP-Text Sim 0.7857 vs 0.8126`, extreme `crop30 / crop50_jpeg50` `54.5%/53.0% vs 62.0%` for `funi_plus_fixed`, ChartQA `CLIP-FID 0.16601 vs 0.14748`) are detailed in [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
+At iso-gain (`1.000`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` across all 10 `rew1 + image` attacks on `N=600` (`98.67%–100.0%` on 7 attacks, `90.17%` on `crop50`, `65.17%` on `crop30`, `65.67%` on `crop50_jpeg50`, `0.9991` `Splice J50`) while improving `LPIPS` (`0.1012`) and `FG_SSIM` (`0.8468`). Under Flow-Matching generative regeneration (`N=200`), `funi_plus_adap_l1f70` achieves **`98.0%`** (`regen_t75 + rew1`, vs `94.0%` baseline) and **`83.0%`** (`regen_t50 + rew1`, vs `70.0%` baseline) at `<= 0.5%` empirical FPR. Remaining trade-offs (`CLIP-Text Sim 0.7608 vs 0.8067`, `no_wm` clean text FPR `1.50%`, `crop30 / crop50_jpeg50` `65.17%/65.67% vs 69.83%/70.50%` for `funi_plus_fixed`, ChartQA `CLIP-FID 0.09557 vs 0.08219`) and paper figures (`docs/figures/`) are detailed in [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
 
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
@@ -120,7 +120,9 @@ CMT/
 │       ├── stage_c3_ablation100_summary.json
 │       ├── stage_t1_chartqa500_pareto_summary.json
 │       ├── stage_t2_joint200_final_joint_summary.json
-│       └── unified_v3_200_summary.json
+│       ├── unified_v3_200_regen_summary.json
+│       ├── unified_v3_200_summary.json
+│       └── unified_v3_600_summary.json
 ├── scripts/
 │   ├── 01_extract_cache.py             # Extract offline feature cache shards
 │   ├── 02_train_selector.py            # Train CrossModalSelector with MGDA
@@ -135,7 +137,10 @@ CMT/
 │   ├── run_stage_c2_adaptive_ablation.py
 │   ├── run_stage_d1_large200.py        # Large-scale 200/600-sample Show-o2 evaluation
 │   ├── run_large_scale_pipeline.py     # Resumable 4-stage large-scale benchmark runner
-│   └── plot_paper_figures.py           # Generate paper figures
+│   ├── run_unified_v3_200.py           # Leak-free unified V3 N=200/600 benchmark
+│   ├── run_regen_attack_200.py         # Flow-Matching generative regeneration attack eval
+│   ├── plot_paper_figures_v3.py        # Generate V3 paper figures (docs/figures/)
+│   └── plot_paper_figures.py           # Legacy figure script
 ├── src/cmltw/
 │   ├── types.py                        # Shared signal & detection dataclasses
 │   ├── attacks/                        # Image attacks, text attacks, Qwen2.5-3B paraphraser

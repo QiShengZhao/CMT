@@ -153,14 +153,19 @@ def generate_freq_unigram_batch(
     return [(tok.decode(g, skip_special_tokens=True), g, float(np.mean(p)) if p else 0.0) for g, p in zip(gen, pts)]
 
 
-def build_leakfree_200_suite() -> list[dict]:
-    raw = build_public_200_suite(coco_json=Path("data/coco/captions_500.json"), n_coco=100, n_chartqa=100)
+def build_leakfree_suite(n_coco: int = 100, n_chartqa: int = 100, offset_coco: int = 0, offset_chartqa: int = 0) -> list[dict]:
+    raw = build_public_200_suite(
+        coco_json=Path("data/coco/captions_500.json"),
+        n_coco=offset_coco + n_coco,
+        n_chartqa=offset_chartqa + n_chartqa,
+    )
+    coco_part = raw[: offset_coco + n_coco][offset_coco:]
+    chart_part = raw[offset_coco + n_coco :][offset_chartqa:]
     suite = []
-    for it in raw:
+    for it in coco_part + chart_part:
         c = dict(it)
         c["max_new_tokens"] = 220
         if c["domain"] == "chartqa_sci":
-            # Strictly leak-free prompt (no ground-truth value!)
             q = c["image_prompt"].replace("A clean scientific chart on white background illustrating: ", "")
             c["text_prompt"] = f"Chart analysis question: {q} Give a detailed 160-word analytical explanation of what the chart measures and how to interpret it."
             c["gt_val"] = None
@@ -173,6 +178,8 @@ def build_leakfree_200_suite() -> list[dict]:
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--n-coco", type=int, default=100)
+    ap.add_argument("--n-chartqa", type=int, default=100)
     ap.add_argument("--out-dir", default="outputs/unified_v3_200")
     ap.add_argument("--text-batch-size", type=int, default=16)
     ap.add_argument("--batch-size-gen", type=int, default=8)
@@ -186,7 +193,7 @@ def main():
     (out / "images").mkdir(parents=True, exist_ok=True)
     (out / "zv").mkdir(parents=True, exist_ok=True)
 
-    suite = build_leakfree_200_suite()
+    suite = build_leakfree_suite(n_coco=args.n_coco, n_chartqa=args.n_chartqa)
     n = len(suite)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -209,8 +216,24 @@ def main():
     vis_inj = VisualFMInjector(km, gamma_vis=0.25, orthogonal_channels=True, bind_channel_frac=0.375)
 
     # Disjoint 400-text frequency-stratified mask
-    d2_texts = _load_json("outputs/stage_d2_large600/texts_no_wm.json")
-    disjoint_ids = [tok.encode(x["txt"], add_special_tokens=False) for x in (d2_texts[100:300] + d2_texts[400:600])]
+    if args.n_coco <= 100 and args.n_chartqa <= 100 and Path("outputs/stage_d2_large600/texts_no_wm.json").exists():
+        d2_texts = _load_json("outputs/stage_d2_large600/texts_no_wm.json")
+        disjoint_ids = [tok.encode(x["txt"], add_special_tokens=False) for x in (d2_texts[100:300] + d2_texts[400:600])]
+    else:
+        cp_cal = out / "calib_400_texts.json"
+        if cp_cal.exists():
+            disjoint_ids = _load_json(cp_cal)
+        else:
+            cal_suite = build_leakfree_suite(n_coco=200, n_chartqa=200, offset_coco=args.n_coco, offset_chartqa=args.n_chartqa)
+            disjoint_ids = []
+            for s in range(0, len(cal_suite), args.text_batch_size):
+                chunk = cal_suite[s : s + args.text_batch_size]
+                res = adapter.generate_text_batch_with_stats(
+                    prompts=[it["text_prompt"] for it in chunk], max_new_tokens_list=[220] * len(chunk), mode="no_wm"
+                )
+                disjoint_ids.extend([[int(x) for x in ids] for _, ids, _, _ in res])
+            _dump_json(cp_cal, disjoint_ids)
+            print(f"[V3] Generated {len(disjoint_ids)} disjoint calibration texts.", flush=True)
     mask_cpu = build_freq_stratified_mask(disjoint_ids, vocab, seed=202612)
     num_mask_cpu = build_numeric_token_mask(tok, vocab)
     mask_gpu, num_gpu = mask_cpu.to(device), num_mask_cpu.to(device)
