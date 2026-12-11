@@ -51,6 +51,16 @@ At iso-gain (`1.000`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` a
 
 *(Honest trade-off: initial-noise $z_0$ baselines outperform mid-trajectory velocity injection on heavy `regen_t50` (`95.5%–98.5%` vs `62.0%` img-only / `83.0%` joint), whereas `funi_plus_adap_l1f70` achieves `5.4×–5.8×` lower `LPIPS`, `~2×` lower `CLIP-FID`, single-pass crop robustness (`99.5%/89.5%` vs `0.5%–20%`), and `1.0000` cross-modal splice detection.)*
 
+**Paired External Text Baselines (`Show-o2-1.5B`, $N=200$, `th=2.7119`; [JSON](docs/results/unified_v3_200_text_external_baselines_summary.json)):**
+
+| Text System ($N=200$) | `CLIP-Text Sim`↑ | `Qwen3B PPL`↓ | `Clean` | `rew1` (`Qwen-3B`) | `rew2` | `trunc50` | Key Trade-off |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `no_wm` (Emp. FPR) | `1.0000` | `5.132` | `0.00%` | `0.00%` | `0.50%` | `0.00%` | Reference baseline |
+| `kgw_ltw` (`KGW+LTW`) | `0.8126` | `8.385` | `99.50%` | `9.50%` | `9.50%` | `97.00%` | Context-window breaks under paraphrase |
+| `synthid_text` (Nature'24) | **`0.8440`** | **`5.114`** | `91.00%` | `0.50%` | `0.00%` | `78.00%` | Distortion-free PPL, `4`-gram breaks on `rew1` |
+| `unigram_orig` (`seed=202406`) | `0.7961` | `8.145` | **`100.00%`** | **`47.50%`** | **`52.50%`** | **`100.00%`** | Unstratified FPR swings `0%–60%` across 10 seeds |
+| `funi_d45` (Ours) | `0.7857` | `11.008` | **`100.00%`** | `30.00%` | `30.00%` | **`100.00%`** | Eliminates seed FPR drift; `3.2×–60×` vs `kgw/synthid` on `rew1` |
+
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
 Measured across `600` public samples (`300 MS-COCO` natural captions + `300 ChartQA` numeric/chart queries, peak VRAM `16.68 GB`, calibrated `ltw_thresh=0.1232`, `delta_text=3.5`, `gamma_vis=0.25`, `contrast_gamma=1.5`, `invert_steps=15`, `tau_sync=4.0258`, `sidak_threshold=2.7119`; [JSON](docs/results/stage_d2_large600_summary.json)):

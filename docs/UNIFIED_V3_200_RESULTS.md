@@ -168,3 +168,27 @@
    - **同源保真与分布一致性**：`LPIPS` 降低 `5.4×–5.8×`（`0.1010` vs `0.5439 / 0.5848`），`FG_SSIM` 翻倍（`0.8536` vs `0.4365 / 0.3429`），分布指标 `CLIP-FID` 亦显著更低（`0.08211` vs `0.16532 / 0.13317`）；`CLIPScore` 三者接近（`28.645–29.100`）。
    - **裁剪与裁剪+压缩鲁棒性**：在单次反演下，`Tree-Ring` 与 `Gaussian Shading` 在 `crop75` 即跌至 `20.00% / 7.50%`，`crop50` 以下完全失效（`0.5%–1.5%`）；本方法凭借空间同步与跨模态文本兜底在 `crop75 / crop50 / crop30 / crop50_jpeg50` 保持 `99.50% / 89.50% / 54.50% / 53.00%`。
    - **跨模态拼接防伪**：外部单模态方法完全无法识别图文拼接（`AUROC = 0.5000`），本方法保持 `1.0000`。
+
+---
+
+## 十、文本端外部 SOTA 水印基线配对对比（`N=200`：`Unigram-Watermark` & `SynthID-Text`）
+
+为补齐文本侧外部强基线，我们在同一配对套件 `outputs/unified_v3_200`（`100 MS-COCO + 100 ChartQA`，`Show-o2-1.5B`、`max_new_tokens=220`、`Qwen2.5-3B-Instruct` 两轮改写、`threshold=2.7119`）上实现并评测了两个代表性文本水印基线（见 [text_external_baselines.py](../src/cmltw/watermark/text_external_baselines.py) 与 [run_text_external_baselines_200.py](../scripts/run_text_external_baselines_200.py)，完整数据见 [unified_v3_200_text_external_baselines_summary.json](results/unified_v3_200_text_external_baselines_summary.json)）：
+- **Unigram-Watermark**（Zhao et al., ICLR 2024）：全局随机 50% 绿名单（$\gamma=0.5, \delta=4.5$，无频率分层、无数字保护）。
+  - **关键实证发现（10 种子 FPR 不稳定性）**：在 `Show-o2` 的 `151,936` 词表上，未做频率分层的随机 50% 绿名单在 10 个随机种子（`202401..202410`）下 `no_wm` 均值剧烈漂移（`-2.23 ~ +3.01`），实证 FPR 在 **`0.00%–60.00%`** 间大幅波动（仅 3/10 个种子 $\le 1\%$）。本轮从中选取满足 FPR `0.00%` 的 `seed=202406` 作为公平对照组。
+- **SynthID-Text**（Dathathri et al., Nature 2024）：30 层二元锦标赛采样（`num_layers=30, context_window=4`），带 `(context_ngram, token)` 去重检测，在 `no_wm` 四个分裂上均呈标准 $\mathcal{N}(0, 1)$（`mean = 0.015–0.091`，实证 FPR `0.00%–1.00%`）。
+
+### 10.1 文本质量、抗改写与截断鲁棒性对比（`N=200`）
+
+| 文本系统 | `CLIP-Text Sim`↑ | `Qwen3B PPL`↓ | `clean` (`TPR@1%`) | `rew1` (`All / COCO / Chart`) | `rew2` (`All / COCO / Chart`) | `trunc50` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `no_wm` (Emp. FPR) | `1.0000` | `5.132` | `0.00%` | `0.00%` | `0.50%` | `0.00%` |
+| `kgw_ltw` (`KGW+LTW`) | `0.8126` | `8.385` | `99.50%` | `9.50%` (`3% / 16%`) | `9.50%` (`6% / 13%`) | `97.00%` |
+| `synthid_text` (Nature'24) | **`0.8440`** | **`5.114`** | `91.00%` | `0.50%` (`0% / 1%`) | `0.00%` (`0% / 0%`) | `78.00%` |
+| `unigram_orig` (`seed=202406`) | `0.7961` | `8.145` | **`100.00%`** | **`47.50%`** (`38% / 57%`) | **`52.50%`** (`47% / 58%`) | **`100.00%`** |
+| `funi_d45`（本方法） | `0.7857` | `11.008` | **`100.00%`** | `30.00%` (`22% / 38%`) | `30.00%` (`20% / 40%`) | **`100.00%`** |
+
+### 10.2 客观结论（机制与代价）
+1. **为什么 `SynthID-Text` 保真最好但改写归零**：`SynthID-Text` 严格保持边际分布不变，`Qwen3B PPL = 5.114` 与 `no_wm`（`5.132`）完全一致、`CLIP-Text Sim = 0.8440` 最高；但因依赖 4-gram 上下文窗口哈希，经 `Qwen2.5-3B` 整段改写后 `rew1/rew2` 检出率直接降至 `0.50% / 0.00%`。
+2. **为什么 `unigram_orig`（`seed=202406`）在 `rew1/rew2` 与 `PPL` 上优于 `funi_d45`**：在固定单一种子下，`unigram_orig` 跳过数字保护且不做高频桶内强制平分，因此 `rew1/rew2` 达 `47.50% / 52.50%`、`PPL = 8.145`（vs `funi_d45` 的 `30.00% / 30.00%`、`PPL = 11.008`）。但代价是**未分层的随机绿名单在大词表下无法保证 FPR 稳定（10 种子实证 FPR 最高飙至 `60.00%`）**；`funi_d45` 以一定 `PPL` 和改写召回为代价消除了种子相关的假阳漂移，并仍大幅领先 `kgw_ltw`（`9.50%`）与 `synthid_text`（`0.50%`）。
+3. **口径说明**：`outputs/unified_v3_200` 套件本身不含真实图表数值标注，`chartqa_num_jaccard_vs_nowm` 仅反映自由生成文本间的数字集合重合度（`0.2027–0.3710`），不代表 ChartQA 数值准确率。

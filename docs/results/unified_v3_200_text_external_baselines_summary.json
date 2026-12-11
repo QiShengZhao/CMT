@@ -1,0 +1,178 @@
+{
+  "n": 200,
+  "threshold": 2.7119,
+  "unigram_seed": 202406,
+  "clip_text_sim_vs_nowm": {
+    "no_wm": 1.0,
+    "kgw_ltw": 0.8126,
+    "unigram_orig": 0.7961,
+    "synthid_text": 0.844,
+    "funi_d45": 0.7857
+  },
+  "qwen3b_ppl": {
+    "no_wm": 5.132,
+    "kgw_ltw": 8.385,
+    "unigram_orig": 8.145,
+    "synthid_text": 5.114,
+    "funi_d45": 11.008
+  },
+  "chartqa_num_jaccard_vs_nowm": {
+    "no_wm": 1.0,
+    "kgw_ltw": 0.2027,
+    "unigram_orig": 0.371,
+    "synthid_text": 0.3114,
+    "funi_d45": 0.2245
+  },
+  "mean_len_tokens": {
+    "no_wm": 164.6,
+    "kgw_ltw": 155.7,
+    "unigram_orig": 196.2,
+    "synthid_text": 165.2,
+    "funi_d45": 194.5
+  },
+  "tpr": {
+    "no_wm": {
+      "clean": {
+        "all": 0.0,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.0
+      },
+      "rew1": {
+        "all": 0.0,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.0
+      },
+      "rew2": {
+        "all": 0.005,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.01
+      },
+      "trunc50": {
+        "all": 0.0,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.0
+      }
+    },
+    "kgw_ltw": {
+      "clean": {
+        "all": 0.995,
+        "coco_nat": 0.99,
+        "chartqa_sci": 1.0
+      },
+      "rew1": {
+        "all": 0.095,
+        "coco_nat": 0.03,
+        "chartqa_sci": 0.16
+      },
+      "rew2": {
+        "all": 0.095,
+        "coco_nat": 0.06,
+        "chartqa_sci": 0.13
+      },
+      "trunc50": {
+        "all": 0.97,
+        "coco_nat": 0.98,
+        "chartqa_sci": 0.96
+      }
+    },
+    "unigram_orig": {
+      "clean": {
+        "all": 1.0,
+        "coco_nat": 1.0,
+        "chartqa_sci": 1.0
+      },
+      "rew1": {
+        "all": 0.475,
+        "coco_nat": 0.38,
+        "chartqa_sci": 0.57
+      },
+      "rew2": {
+        "all": 0.525,
+        "coco_nat": 0.47,
+        "chartqa_sci": 0.58
+      },
+      "trunc50": {
+        "all": 1.0,
+        "coco_nat": 1.0,
+        "chartqa_sci": 1.0
+      }
+    },
+    "synthid_text": {
+      "clean": {
+        "all": 0.91,
+        "coco_nat": 0.96,
+        "chartqa_sci": 0.86
+      },
+      "rew1": {
+        "all": 0.005,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.01
+      },
+      "rew2": {
+        "all": 0.0,
+        "coco_nat": 0.0,
+        "chartqa_sci": 0.0
+      },
+      "trunc50": {
+        "all": 0.78,
+        "coco_nat": 0.84,
+        "chartqa_sci": 0.72
+      }
+    },
+    "funi_d45": {
+      "clean": {
+        "all": 1.0,
+        "coco_nat": 1.0,
+        "chartqa_sci": 1.0
+      },
+      "rew1": {
+        "all": 0.3,
+        "coco_nat": 0.22,
+        "chartqa_sci": 0.38
+      },
+      "rew2": {
+        "all": 0.3,
+        "coco_nat": 0.2,
+        "chartqa_sci": 0.4
+      },
+      "trunc50": {
+        "all": 1.0,
+        "coco_nat": 1.0,
+        "chartqa_sci": 1.0
+      }
+    }
+  },
+  "mean_z": {
+    "no_wm": {
+      "clean": -0.593,
+      "rew1": -0.192,
+      "rew2": -0.146,
+      "trunc50": -0.503
+    },
+    "kgw_ltw": {
+      "clean": 8.362,
+      "rew1": 1.159,
+      "rew2": 1.132,
+      "trunc50": 5.827
+    },
+    "unigram_orig": {
+      "clean": 10.959,
+      "rew1": 2.656,
+      "rew2": 2.808,
+      "trunc50": 7.417
+    },
+    "synthid_text": {
+      "clean": 4.811,
+      "rew1": -0.053,
+      "rew2": 0.115,
+      "trunc50": 3.722
+    },
+    "funi_d45": {
+      "clean": 10.632,
+      "rew1": 2.159,
+      "rew2": 2.124,
+      "trunc50": 7.066
+    }
+  },
+  "elapsed_s": 501.4
+}
