@@ -41,6 +41,16 @@ Measured on `600` public samples (`300 MS-COCO` + `300 ChartQA` without ground-t
 
 At iso-gain (`1.000`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` across all 10 `rew1 + image` attacks on `N=600` (`98.67%–100.0%` on 7 attacks, `90.17%` on `crop50`, `65.17%` on `crop30`, `65.67%` on `crop50_jpeg50`, `0.9991` `Splice J50`) while improving `LPIPS` (`0.1012`) and `FG_SSIM` (`0.8468`). Under Flow-Matching generative regeneration (`N=200`), `funi_plus_adap_l1f70` achieves **`98.0%`** (`regen_t75 + rew1`, vs `94.0%` baseline) and **`83.0%`** (`regen_t50 + rew1`, vs `70.0%` baseline) at `<= 0.5%` empirical FPR. Remaining trade-offs (`CLIP-Text Sim 0.7608 vs 0.8067`, `no_wm` clean text FPR `1.50%`, `crop30 / crop50_jpeg50` `65.17%/65.67% vs 69.83%/70.50%` for `funi_plus_fixed`, ChartQA `CLIP-FID 0.09557 vs 0.08219`) and paper figures (`docs/figures/`) are detailed in [UNIFIED_V3_200_RESULTS.md](docs/UNIFIED_V3_200_RESULTS.md).
 
+**Paired External SOTA Image Baselines (`Show-o2-1.5B`, $N=200$, Calibrated Emp. FPR $\le 0.5\%$ at `th=2.7119`; [JSON](docs/results/unified_v3_200_external_baselines_summary.json)):**
+
+| System ($N=200$) | `LPIPS`↓ | `FG_SSIM`↑ | `CLIP-FID`↓ | `Clean / JPG15 / Noise08` (Img) | `Crop75 / Crop50` (Img / Joint `rew1`) | `Regen t75 / t50` (Img / Joint `rew1`) | `Splice` (Clean / J50) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `tree_ring` (NeurIPS'23) | `0.5439` | `0.4365` | `0.16532` | `100% / 99.5% / 99.5%` | `20.0% / 1.5%` | `100%` / `95.5%` | `0.5000 / 0.5000` |
+| `gaussian_shading` (CVPR'24) | `0.5848` | `0.3429` | `0.13317` | `100% / 99.5% / 100%` | `7.5% / 0.5%` | **`100%` / `98.5%`** | `0.5000 / 0.5000` |
+| **`funi_plus_adap_l1f70`** | **`0.1010`** | **`0.8536`** | **`0.08211`** | `100% / 98.0% / 99.0%` (`100%/100%/99.5%` joint) | **`99.0% / 72.5%`** (**`99.5% / 89.5%`**) | `96.0% / 62.0%` (`98.0% / 83.0%`) | **`1.0000 / 1.0000`** |
+
+*(Honest trade-off: initial-noise $z_0$ baselines outperform mid-trajectory velocity injection on heavy `regen_t50` (`95.5%–98.5%` vs `62.0%` img-only / `83.0%` joint), whereas `funi_plus_adap_l1f70` achieves `5.4×–5.8×` lower `LPIPS`, `~2×` lower `CLIP-FID`, single-pass crop robustness (`99.5%/89.5%` vs `0.5%–20%`), and `1.0000` cross-modal splice detection.)*
+
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
 Measured across `600` public samples (`300 MS-COCO` natural captions + `300 ChartQA` numeric/chart queries, peak VRAM `16.68 GB`, calibrated `ltw_thresh=0.1232`, `delta_text=3.5`, `gamma_vis=0.25`, `contrast_gamma=1.5`, `invert_steps=15`, `tau_sync=4.0258`, `sidak_threshold=2.7119`; [JSON](docs/results/stage_d2_large600_summary.json)):
