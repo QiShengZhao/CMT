@@ -1,0 +1,27 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Backbones and Compute Budget.}
+We evaluate CM-LTW across both major unified multimodal generation paradigms on a single 24\,GB GPU (RTX~5090D):
+\begin{itemize}
+    \item \textbf{AR + Flow Matching (\texttt{Show-o2-1.5B}~\cite{xie2025showo2}):} Primary backbone using $20$-step Euler ODE sampling ($\text{time\_shifting\_factor}=3.0$, $\text{guidance\_scale}=5.0$) for $432\times 432$ image synthesis, paired with $15$-step unconditional ODE inversion ($\text{guidance\_scale}=0.0$, peak VRAM $16.68\text{ GB}$).
+    \item \textbf{Discrete AR + VQ (\texttt{Janus-Pro-1B / 7B 4-bit}~\cite{chen2025januspro}):} Used to test zero-shot selector transfer across model scales ($1\text{B}\to 7\text{B}$) and contrast discrete VQ-VAE tokenization against continuous Flow-Matching latents (peak VRAM $18.34\text{ GB}$).
+\end{itemize}
+
+\paragraph{Leak-Free Benchmarks.}
+To eliminate prompt-hint leakage during text generation, we exclude ground-truth chart answers from text prompts and evaluate on three public suites pairing \texttt{MS-COCO}~\cite{lin2014microsoft} natural scenes with \texttt{ChartQA}~\cite{masry2022chartqa} structured charts:
+(1)~\textbf{Unified $N=600$ Suite} ($300$ COCO + $300$ ChartQA, $\text{max\_new\_tokens}=220$), with \texttt{Freq-Unigram} token frequencies calibrated on a disjoint $400$-sample corpus;
+(2)~\textbf{Paired $N=200$ Deep-Eval Suite} ($100$ COCO + $100$ ChartQA, shared noise seed $2026$) for Flow-Matching regeneration, external image baselines, external text baselines, and targeted adaptive background attacks; and
+(3)~\textbf{Ablation \& Cross-Architecture Suites}, comprising a $N=100$ component ablation ($50$ COCO + $50$ ChartQA) on \texttt{Show-o2} plus \texttt{ChartQA-500} Pareto and \texttt{Joint-200} evaluations on \texttt{Janus-Pro-7B 4-bit}.
+
+\paragraph{Attacks, External Baselines, and Strict FPR Calibration.}
+We evaluate $10$ standard image distortions (\texttt{clean}, \texttt{jpeg50}, \texttt{jpeg15}, \texttt{noise08} with $\sigma=0.08$, \texttt{resize25}, \texttt{blur2} with $r=2$, \texttt{crop75}, \texttt{crop50}, \texttt{crop30}, and \texttt{crop50\_jpeg50}), $2$ Flow-Matching regeneration attacks (\texttt{regen\_t75}, \texttt{regen\_t50} re-noising and re-sampling with $20$ Euler steps at $\text{guidance\_scale}=3.0$), $2$ targeted background attacks (\texttt{adv\_gray\_bg}, \texttt{adv\_white\_bg}; detailed in Section~\ref{sec:ablation_adv}), $4$ text attacks (\texttt{clean}, \texttt{rew1}, \texttt{rew2} via \texttt{Qwen2.5-3B-Instruct}~\cite{qwen25}, and $50\%$ prefix truncation \texttt{trunc50}), and cross-modal splicing $(T'_{(i+37)\bmod N}, I_i)$.
+
+All baselines are calibrated on unwatermarked \texttt{no\_wm} outputs at threshold $\tau = 2.7119$ (target $\text{FPR} \le 1\%$):
+\texttt{Tree-Ring}~\cite{wen2023treerings} ($r=9$ shifted 2D FFT ring, radial-correlation variance scaled by $1/1.25$, emp.\ FPR $0.00\%\text{--}0.50\%$ under standard single-pass inversion),
+\texttt{Gaussian Shading}~\cite{yang2024gaussian} ($2\times 2$ bit-block latent, emp.\ FPR $0.00\%\text{--}0.50\%$),
+\texttt{SynthID-Text}~\cite{dathathri2024scalable} ($30$-layer binary tournament, $4$-gram context deduplication, emp.\ FPR $0.00\%\text{--}1.00\%$), and
+\texttt{Unigram-Watermark}~\cite{zhao2024provable} ($\gamma=0.5, \delta=4.5$, using zero-FPR \texttt{seed=202406} after observing $0.00\%\text{--}60.00\%$ seed drift).
+
+\paragraph{Metrics.}
+Visual fidelity is measured via LPIPS~\cite{zhang2018unreasonable}, foreground/background SSIM (\texttt{FG\_SSIM}/\texttt{BG\_SSIM} over top/bottom $30\%$ of \texttt{no\_wm} CFG sensitivity), PSNR, CLIPScore~\cite{radford2021learning}, and distributional \texttt{CLIP-FID}. Text quality is measured via \texttt{CLIP-Text Sim} vs.\ \texttt{no\_wm} and perplexity under frozen \texttt{Qwen2.5-3B-Instruct}. Attribution reports $\text{TPR}@1\%\text{FPR}$, splicing reports AUROC, and adversarial results include $B=2000$ bootstrap $95\%$ confidence intervals.

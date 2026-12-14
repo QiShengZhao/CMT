@@ -1,0 +1,62 @@
+\section{Statistical Calibration and FPR Diagnostics}
+\label{app:calibration}
+
+\subsection{Family-Wise \v{S}id\'{a}k Calibration and Synchronization}
+For $m=3$ candidate attribution statistics $(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{joint}})$ at family-wise target $\alpha = 0.01$, \v{S}id\'{a}k correction yields $\alpha_{\text{ind}} = 1 - (1 - \alpha)^{1/3} = 0.003344$, corresponding to one-sided Gaussian quantile $\tau = \Phi^{-1}(1 - \alpha_{\text{ind}}) = 2.7119$. Under \texttt{dense\_to\_0.3} crop synchronization across $M_{\text{sync}} = 354$ area/shift hypotheses, each maximum $Z_{\text{sync}}$ is converted via $p_{\text{\v{S}id\'{a}k}} = 1 - (1 - \Phi(-Z_{\text{sync}}))^{M_{\text{sync}}}$ and $Z_{\text{equiv}} = \Phi^{-1}(1 - p_{\text{\v{S}id\'{a}k}})$ so that \texttt{no\_wm} empirical FPR stays below $1\%$ under every crop attack ($0.67\%$ at $N=600$). For \texttt{Tree-Ring}, normalizing radial correlation scores by empirical null standard deviation ($1/1.25$) yields $\text{FPR} \in [0.000, 0.005]$ across $N=200$ \texttt{no\_wm} crop/JPEG latents.
+
+\subsection{Ten-Seed Null Instability of Unstratified Unigram}
+Table~\ref{tab:unigram_seeds} documents empirical null scores of unstratified random $50\%$ green lists ($\gamma=0.5$) on $N=200$ \texttt{no\_wm} \texttt{Show-o2} generations ($V=151{,}936$) at $\tau=2.7119$, demonstrating why frequency stratification is necessary.
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Ten-seed null drift of unstratified \texttt{Unigram-Watermark} ($N=200$ \texttt{no\_wm}, $\tau=2.7119$).}}
+\label{tab:unigram_seeds}
+\small
+\begin{tabular}{cccc}
+\toprule
+Seed & Null Mean $Z_t$ & Null Std $Z_t$ & Emp.\ FPR \\
+\midrule
+$202401$ & $-2.225$ & $1.362$ & $0.50\%$ \\
+$202402$ & $+0.577$ & $1.316$ & $5.50\%$ \\
+$202403$ & $+3.008$ & $1.183$ & $60.00\%$ \\
+$202404$ & $+1.086$ & $1.262$ & $10.00\%$ \\
+$202405$ & $+0.284$ & $1.245$ & $2.00\%$ \\
+$202406$ & $-1.122$ & $1.649$ & $0.00\%$ \\
+$202407$ & $-2.234$ & $1.195$ & $0.00\%$ \\
+$202408$ & $-0.045$ & $1.401$ & $4.50\%$ \\
+$202409$ & $+2.310$ & $1.257$ & $35.00\%$ \\
+$202410$ & $+1.632$ & $1.151$ & $14.00\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Selector Architecture and Single-GPU Compute}
+\label{app:compute}
+
+\texttt{CrossModalSelector} totals $21{,}570$ trainable parameters: \texttt{TextSelectorHead} ($13 \to 128 \to 128 \to 1$ MLP with LayerNorm/GELU) and \texttt{VisualSelectorHead} ($4 \to 32$ stem + $32$-channel depthwise-separable Conv2d residual block with GroupNorm + $1\times 1$ head). Offline shard extraction and GradNorm MGDA training run in under $10$ minutes on cached \texttt{.pt} features. Inference and evaluation run on a single RTX~5090D ($24$\,GB) with peak VRAM $16.68$\,GB (\texttt{Show-o2-1.5B}, generation batch $8$, $15$-step inversion batch $12$, regeneration batch $6$) and $18.34$\,GB (\texttt{Janus-Pro-7B 4-bit}). Measured wall-clock runtimes: $N=200$ text external baselines in $501.4$\,s, $N=200$ adaptive background attacks in $918.9$\,s, $N=200$ regeneration attacks in $1795.7$\,s, and full $N=200$ external image baselines ($12$ attacks) in $4628.2$\,s.
+
+\section{Per-Domain Breakdowns (\texttt{COCO} vs.\ \texttt{ChartQA})}
+\label{app:domain}
+
+Table~\ref{tab:domain_breakdown} reports per-domain breakdowns across \texttt{MS-COCO} (natural imagery) and \texttt{ChartQA} (scientific charts) for $N=600$ crops/CLIP-FID and $N=200$ Flow-Matching regeneration / external image baselines.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Per-domain (\texttt{MS-COCO} / \texttt{ChartQA}) breakdown on \texttt{Show-o2-1.5B}.}}
+\label{tab:domain_breakdown}
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Suite & System & \texttt{gain} & \texttt{CLIP-FID}$\downarrow$ & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} & \texttt{Regen t75} & \texttt{Regen t50} \\
+\midrule
+\multirow{3}{*}{$N=600$ (Joint \texttt{rew1})} & \texttt{baseline\_kgw\_fixed} & $1.00 / 1.00$ & $.02270 / .08219$ & $100\% / 82.0\%$ & $99.0\% / 47.0\%$ & $74.7\% / 22.0\%$ & --- & --- \\
+ & \texttt{funi\_plus\_fixed} & $1.00 / 1.00$ & $.02295 / .08002$ & $100\% / 91.0\%$ & $100\% / 77.0\%$ & $80.7\% / 59.0\%$ & --- & --- \\
+ & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.865 / 1.134$ & $\mathbf{.01988} / .09557$ & $\mathbf{100\% / 98.0\%}$ & $96.3\% / \mathbf{84.0\%}$ & $66.7\% / \mathbf{63.7\%}$ & --- & --- \\
+\midrule
+\multirow{3}{*}{$N=200$ (Img / Joint \texttt{rew1})} & \texttt{tree\_ring} & --- & $.10445 / .28025$ & $32.0\% / 8.0\%$ & $1.0\% / 2.0\%$ & $0.0\% / 2.0\%$ & $100\% / 100\%$ & $99.0\% / 92.0\%$ \\
+ & \texttt{gaussian\_shading} & --- & $.08718 / .22543$ & $12.0\% / 3.0\%$ & $0.0\% / 1.0\%$ & $1.0\% / 2.0\%$ & $100\% / 100\%$ & $\mathbf{100\% / 97.0\%}$ \\
+ & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.865 / 1.134$ & $\mathbf{.02242 / .16601}$ & $\mathbf{100\% / 98.0\%}$ ($\mathbf{100 / 99}$) & $\mathbf{89.0\% / 56.0\%}$ ($\mathbf{95 / 84}$) & $\mathbf{40.0\% / 10.0\%}$ ($\mathbf{59 / 50}$) & $100\% / 92.0\%$ ($100 / 96$) & $92.0\% / 32.0\%$ ($96 / 70$) \\
+\bottomrule
+\end{tabular}}
+\end{table*}

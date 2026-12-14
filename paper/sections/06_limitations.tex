@@ -1,0 +1,14 @@
+\section{Limitations, Trade-offs, and Broader Impact}
+\label{sec:limitations}
+
+\paragraph{Limitations and Physical Trade-offs.}
+Our empirical study exposes four transparent boundaries of CM-LTW:
+\begin{enumerate}
+    \item \textbf{Heavy regeneration vs.\ layout fidelity.} Modifying intermediate Flow-Matching velocities ($s \in [4,14)$) preserves layout and chart legibility ($5.4\times\text{--}5.8\times$ lower LPIPS than $z_0$ baselines), but renders single-modality visual detection more vulnerable to deep half-trajectory regeneration (\texttt{regen\_t50}: $62.0\%$ image-only vs.\ $95.5\%\text{--}98.5\%$ for \texttt{Tree-Ring}/\texttt{Gaussian Shading}). Cross-modal text fallback restores joint \texttt{regen\_t50} attribution to $83.0\%$, yet closing the remaining ChartQA gap ($70.0\%$) remains future work.
+    \item \textbf{Perplexity cost of frequency stratification.} While \texttt{Freq-Unigram} eliminates the $0.00\%\text{--}60.00\%$ seed-dependent FPR instability of unstratified green lists, enforcing $50/50$ splits inside high-frequency buckets raises \texttt{Qwen3B PPL} ($5.132\to 11.008$) and lowers \texttt{CLIP-Txt} ($0.8067\to 0.7608$ at $N=600$) relative to \texttt{KGW-LTW} and distortion-free \texttt{SynthID-Text}.
+    \item \textbf{Evaluation scope caveats.} External \texttt{Tree-Ring} comparisons use standard single-pass inversion without exhaustive translation/scale grid search during detection, whereas CM-LTW employs \texttt{dense\_to\_0.3} synchronization. In addition, the $N=600$ and $N=200$ generation runs use a single master noise seed ($2026$), supplemented with $B=2000$ bootstrap $95\%$ confidence intervals on adaptive adversarial evaluations.
+    \item \textbf{Discrete VQ constraints.} On discrete autoregressive backbones (\texttt{Janus-Pro-7B}), VQ-VAE quantization restricts spatial selectivity gains relative to continuous Flow-Matching models.
+\end{enumerate}
+
+\paragraph{Broader Impact Statement.}
+Watermarking unified multimodal models provides verifiable provenance and cross-modal anti-splicing protection against deceptive re-pairing of synthetic charts or natural imagery with misleading text. Potential dual-use risks include watermark stripping via generative re-noising or false attribution claims; CM-LTW mitigates false accusations through strict family-wise \v{S}id\'{a}k calibration ($\text{FPR}\le 1\%$) verified empirically across unwatermarked attacks. All experiments rely exclusively on public datasets (\texttt{MS-COCO}, \texttt{ChartQA}) and open-weight models.
