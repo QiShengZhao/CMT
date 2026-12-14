@@ -1,0 +1,29 @@
+\section{Introduction}
+\label{sec:intro}
+
+Unified multimodal generative models---spanning both discrete autoregressive vector-quantized architectures such as \texttt{Janus-Pro}~\cite{chen2025januspro} and hybrid autoregressive plus Flow-Matching architectures such as \texttt{Show-o2}~\cite{xie2025showo2}---generate tightly coupled text explanations and visual outputs within a single foundation backbone.
+As these systems expand into document synthesis, scientific chart generation, and multimodal assistants, reliable provenance requires watermarking \emph{both} modalities simultaneously without modifying backbone weights or compromising sensitive content.
+
+A natural strawman is to deploy existing single-modality text and image watermarks side-by-side. Across extensive evaluations on \texttt{Show-o2-1.5B} and \texttt{Janus-Pro-7B}, we find that naive composition breaks along three structural axes:
+\begin{enumerate}
+    \item \textbf{Fidelity collapse on structured and scientific outputs.} Initial-noise $z_0$ visual watermarks (\texttt{Tree-Ring}~\cite{wen2023treerings}, \texttt{Gaussian Shading}~\cite{yang2024gaussian}) perturb global sampling trajectories from $t=0$, yielding high perceptual drift relative to the unwatermarked seed ($\text{LPIPS}=0.5439\text{--}0.5848$) and corrupting fine chart geometry (Figure~\ref{fig:qualitative}). Meanwhile, uniform token-level text watermarking destroys numeric chart reasoning on discrete AR models (\texttt{ChartQA} accuracy drops from $30.6\%$ to $17.4\%$ on \texttt{Janus-Pro-7B}).
+    \item \textbf{Vulnerability to asymmetric multimodal attacks.} Downstream users routinely paraphrase accompanying text while cropping or compressing images. Context-window text watermarks (\texttt{KGW-LTW}, \texttt{SynthID-Text}~\cite{dathathri2024scalable}) collapse to $0.5\%\text{--}9.5\%$ TPR under neural paraphrasing, whereas un-synchronized $z_0$ image watermarks drop to $0.5\%\text{--}20.0\%$ TPR under random cropping in standard single-pass inversion.
+    \item \textbf{Cross-modal splicing blindness and large-vocabulary FPR drift.} Independent text and image watermarks cannot verify whether a watermarked image actually belongs to its accompanying text ($\text{Splice AUROC}=0.5000$). Furthermore, global unstratified green lists~\cite{zhao2024provable} exhibit severe seed-dependent false-positive swings ($0.00\%\text{--}60.00\%$ across $10$ seeds) on modern $151{,}936$-token multimodal vocabularies.
+\end{enumerate}
+
+To resolve this three-way tension, we propose \textbf{CM-LTW} (\emph{Cross-Modal Lightweight Selective Watermarking}), illustrated in Figure~\ref{fig:architecture}. Rather than fine-tuning the backbone or perturbing $z_0$, CM-LTW injects modality-aware watermarks guided by a lightweight $21{,}570$-parameter cross-modal selector and a dual-layer cryptographic key schedule. Our contributions are fourfold:
+
+\begin{itemize}
+    \item \textbf{Backbone-agnostic cross-modal selective framework.} We train a $21{,}570$-parameter \texttt{CrossModalSelector} offline on cached feature shards via GradNorm MGDA~\cite{chen2018gradnorm,sener2018multi}, using scale-invariant entropy, cross-attention, and CFG sensitivity signals to enable zero-shot transfer across scales (\texttt{Janus-Pro-1B $\to$ 7B 4-bit}).
+    \item \textbf{Mid-trajectory Flow-Matching carrier with foreground protection.} Instead of overwriting $z_0$, we inject the visual watermark into mid-trajectory Euler ODE velocities ($s \in [4,14)$ of $20$ steps), combining two-pass L1 normalization, a foreground floor ($p_v \ge 0.70$), invertibility weighting, domain-adaptive gain, and multi-scale \texttt{dense\_to\_0.3} crop synchronization.
+    \item \textbf{Dual-layer key anchoring and \texttt{Freq-Unigram} text carrier.} We pair independent HMAC-SHA256 base keys with a paraphrase-resilient 32-bit SimHash weak coupling channel~\cite{charikar2002similarity} bound to $37.5\%$ orthogonal visual channels, alongside frequency-stratified Unigram text biasing with numeric token protection that eliminates large-vocabulary FPR drift.
+    \item \textbf{Leak-free, external-SOTA, and adaptive evaluation.} We evaluate CM-LTW against \texttt{Tree-Ring}, \texttt{Gaussian Shading}, \texttt{Unigram-Watermark}, and \texttt{SynthID-Text} under strict $\text{FPR} \le 1\%$ calibration, Flow-Matching regeneration attacks, white-box background-targeted adversaries, and cross-architecture discrete VQ constraints, transparently documenting both gains and physical trade-offs.
+\end{itemize}
+
+\begin{figure*}[t]
+    \centering
+    % Note for Overleaf: convert docs/figures/cm-ltw-architecture.svg to PDF/PNG if pdflatex is used.
+    \includegraphics[width=0.96\linewidth]{cm-ltw-architecture.pdf}
+    \caption{\textbf{Overview of CM-LTW.} Token and spatial gates selectively attenuate watermark strength on sensitive elements (numbers, foreground/chart structure), independent HMAC base keys preserve single-modality attribution, a 32-bit SimHash coupling channel anchors image generation to preceding text for splicing detection, and a \v{S}id\'{a}k-calibrated Max-Stouffer detector controls family-wise $\text{FPR} \le 1\%$.}
+    \label{fig:architecture}
+\end{figure*}

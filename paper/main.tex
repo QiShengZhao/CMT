@@ -1,0 +1,50 @@
+% ICML 2027 Manuscript (Overleaf-ready)
+% To compile with the official ICML 2027 style file once released:
+%   1) Replace the article + geometry setup below with `\usepackage{icml2027}` (or `\usepackage[accepted]{icml2027}`)
+%   2) Export `docs/figures/cm-ltw-architecture.svg` to PDF/PNG if referencing the PDF diagram in Overleaf
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[margin=0.75in,top=0.8in,bottom=0.85in,columnsep=0.25in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\graphicspath{{../docs/figures/}{figures/}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{CM-LTW: Cross-Modal Selective Watermarking for Unified Multimodal Generation}}
+\author{Anonymous Author(s)\\Submission for ICML 2027 Review}
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_intro}
+\input{sections/02_related}
+\input{sections/03_method}
+% Phase 2 sections (to be populated next):
+% \input{sections/04_setup}
+% \input{sections/05_results}
+% \input{sections/06_limitations}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% \newpage
+% \appendix
+% \input{sections/appendix}
+
+\end{document}

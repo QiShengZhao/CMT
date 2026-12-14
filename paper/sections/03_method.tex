@@ -1,0 +1,55 @@
+\section{Method: CM-LTW}
+\label{sec:method}
+
+\subsection{Problem Formulation and Threat Model}
+\label{sec:threat}
+Given a prompt $P$, a frozen unified multimodal model $\mathcal{M}_\theta$ generates a coupled text-image pair $(T, I) = \mathcal{M}_\theta(P; K)$ keyed by a master secret $K$. Let $S_{\text{det}}(T, I; K) \in \mathbb{R}$ denote a detection statistic compared against a calibrated threshold $\tau$ such that unwatermarked outputs satisfy $\Pr_{H_0}(S_{\text{det}}(T_0, I_0; K) > \tau) \le \alpha$ (we set $\alpha = 0.01$). We evaluate against four realistic adversarial regimes:
+(i) \emph{single-modality distortions} (JPEG, noise, blur, resizing, cropping, text truncation);
+(ii) \emph{asymmetric joint attacks} $(A_T(T), A_I(I))$ combining LLM paraphrasing with geometric/generative image attacks (including Flow-Matching regeneration);
+(iii) \emph{cross-modal splicing} $(T', I)$ pairing a watermarked image with mismatched text $T' \neq T$; and
+(iv) \emph{adaptive background-targeted attacks} that blur/noise low-sensitivity background regions while leaving high-sensitivity foreground and chart text intact.
+
+\subsection{Lightweight Selector and Offline GradNorm MGDA}
+\label{sec:selector}
+To adapt watermark strength without touching backbone weights $\theta$, CM-LTW attaches a $21{,}570$-parameter \texttt{CrossModalSelector} $g_\phi$ with two lightweight heads and a Gumbel-modulated stochastic gate~\cite{jang2017categorical}:
+\begin{itemize}
+    \item \textbf{Text gate ($p_t \in (0,1)$).} At decoding step $t$, \texttt{TextSelectorHead} maps a $13$-dimensional scale-invariant vector (token entropy $H_t$, vision-to-text attention $A^{\text{mid}}_{t \to v}$, running budget ratios $r_{\text{text}}, r_{\text{vis}}$, normalized step progress, and history summary statistics) through a $2$-layer $128$-d LayerNorm-GELU MLP.
+    \item \textbf{Spatial gate ($p_v \in (0,1)^{H_\ell \times W_\ell}$).} \texttt{SpatialMaskEstimator} takes raw prompt-to-grid attention, applies per-sample min-max normalization for scale-agnostic transfer, smooths with a $5\times 5$ Gaussian kernel ($\sigma = 1.2$), and outputs $\hat{M}_v = \sigma(4.0(\tilde{A} - \bar{A}))$. \texttt{VisualSelectorHead} concatenates $[p_{\text{tol}}, \hat{M}_v, r_{\text{text}}, r_{\text{vis}}]$ and applies a $32$-channel depthwise-separable \texttt{Conv2d} residual block with GroupNorm.
+\end{itemize}
+Inference uses temperature-scaled logistic noise ($\tau_g = 0.7$) via \texttt{StochasticGate}. We extract backbone signals once into offline \texttt{.pt} shards and train $g_\phi$ using differentiable fidelity and detectability surrogates balanced by GradNorm MGDA~\cite{chen2018gradnorm,sener2018multi} under asymmetric modality-dropout masks.
+
+\subsection{Dual-Layer Cryptographic Key Anchoring}
+\label{sec:keys}
+To survive complete loss of either modality while detecting spliced pairs, \texttt{DualLayerKeyManager} splits watermarking keys into two layers derived via HMAC-SHA256 from master secret $K$:
+\begin{equation}
+k_{\text{text}} = \text{HMAC}_K(\texttt{text}), \; k_{\text{vis}} = \text{HMAC}_K(\texttt{vis}), \; k_{\text{bind}} = \text{HMAC}_K(\texttt{bind}).
+\end{equation}
+Layer~1 ($k_{\text{text}}, k_{\text{vis}}$) enables independent text and visual attribution. Layer~2 extracts a paraphrase-resilient $32$-bit SimHash signature $s_{\text{LSH}}(T) \in \{0,1\}^{32}$~\cite{charikar2002similarity} from a deterministic $384$-dimensional projection of normalized word/character-trigram embeddings of the preceding text (also supporting plug-in neural encoders). For each spatial cell $c$, we compute a coupled binding seed $\text{HMAC}_{k_{\text{bind}}}(s_{\text{LSH}}(T) \,\|\, c)$ that modulates $37.5\%$ of orthogonal latent channels ($\text{bind\_channel\_frac}=0.375$), while the remaining $62.5\%$ channels carry the text-independent base carrier $k_{\text{vis}}$.
+
+\subsection{Mid-Trajectory Selective Flow-Matching Carrier}
+\label{sec:visual}
+On continuous Flow-Matching backbones (\texttt{Show-o2}, $20$-step Euler ODE with time-shifting factor $3.0$), perturbing $z_0$ shifts global layout. Instead, we inject the visual watermark pattern $W \sim \mathcal{N}(0, I)$ into intermediate ODE velocities over steps $s \in [4, 14)$ spanning $\Delta t_{\text{mid}} = t_{14} - t_4$:
+\begin{equation}
+v'_{\text{cfg}}(z_s, t_s) = v_{\text{cfg}}(z_s, t_s) + \frac{\gamma_{\text{vis}}}{\Delta t_{\text{mid}}}\, \tilde{p}_v \odot W,
+\end{equation}
+with $\gamma_{\text{vis}} = 0.25$. At step $s=4$, we compute the CFG sensitivity prior $M_{\text{cfg}}$ from conditional/unconditional velocity differences, pass through $g_\phi$ to obtain $p_v$, and shape the spatial gate $\tilde{p}_v$ via four calibrated operations:
+\begin{enumerate}
+    \item \textbf{Invertibility \& contrast shaping:} $p_v^{(1)} = \big(p_v \cdot (0.35 + 0.65\,p_{\text{tol}})\big)^{\gamma_c}$ with $\gamma_c = 1.5$, down-weighting regions with high velocity distortion.
+    \item \textbf{L1 normalization with foreground floor:} Two iterative L1 normalizations clip $\tilde{p}_v \leftarrow \text{clip}(\tilde{p}_v / \overline{\tilde{p}_v},\, 0.70,\, 2.0)$, followed by final mean normalization ($\overline{\tilde{p}_v} = 1$). The $p_v \ge 0.70$ foreground floor prevents an adversary from erasing the watermark solely by degrading background pixels.
+    \item \textbf{Domain-adaptive gain:} Using local $3\times 3$ variance $v_{x_1}$ of the clean prediction $\hat{x}_1 = z_4 + (1-t_4)v_{\text{cfg}}$ normalized by the reference median $v_{\text{ref}}$, we scale $\tilde{p}_v \leftarrow g \cdot \tilde{p}_v$ where $g = \text{clip}\big((v_{x_1}/v_{\text{ref}})^{0.35},\, 0.82,\, 1.30\big)$, reducing energy on smooth natural images while preserving iso-energy ($\bar{g} \approx 1.000$) across mixed domains.
+\end{enumerate}
+
+\paragraph{Inversion and \texttt{dense\_to\_0.3} Crop Synchronization.}
+Given a suspect image $\hat{I}$, we run $15$-step unconditional Euler ODE inversion ($\text{guidance\_scale}=0.0$) to recover $\hat{z}_0$ and evaluate normalized correlation scores $Z_{\text{vis}}$ (independent channels) and $Z_{\text{bind}}$ (coupled channels). To handle arbitrary center/random crops resized back to $432\times 432$, we search a dense $15$-point area grid $\alpha \in \{1.00, 0.95, \dots, 0.30\}$ (\texttt{dense\_to\_0.3}) across $M_{\text{sync}}$ candidate scale-shift hypotheses and convert the peak statistic $Z_{\text{sync}}$ into an exact \v{S}id\'{a}k-calibrated equivalent single-test Z-score: $p_{\text{single}} = 1 - \Phi(Z_{\text{sync}})$, $p_{\text{\v{S}id\'{a}k}} = 1 - (1 - p_{\text{single}})^{M_{\text{sync}}}$, and $Z_{\text{equiv}} = \Phi^{-1}(1 - p_{\text{\v{S}id\'{a}k}})$.
+
+\subsection{Frequency-Stratified Text Carrier (\texttt{Freq-Unigram})}
+\label{sec:text}
+Unstratified global green lists (\texttt{Unigram-Watermark}~\cite{zhao2024provable}) split vocabulary tokens uniformly at random, causing massive null-mean bias on Zipfian vocabularies ($V=151{,}936$). Using a disjoint $400$-text calibration corpus, \texttt{Freq-Unigram} ranks tokens by empirical frequency, partitions consecutive frequency pairs/strata into balanced $50/50$ green-red splits ($\gamma = 0.5$), adds logit bias $\delta = 4.5$ to green tokens, and skips steps whose top-1 token is numeric (\texttt{skip\_numeric=True}) to protect chart values. Detection computes $Z_{\text{text}} = (|T|_G - 0.5|T|) / \sqrt{0.25|T|}$.
+
+\subsection{Calibrated Max-Stouffer Joint Detection}
+\label{sec:detector}
+Given $(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{bind}})$, \texttt{CalibratedMaxStoufferDetector} forms a Stouffer combination~\cite{stouffer1949american} with weights $(w_t, w_v, \lambda) = (1.0, 1.0, 0.5)$:
+\begin{equation}
+Z_{\text{joint}} = \frac{w_t Z_{\text{text}} + w_v Z_{\text{vis}} + \lambda Z_{\text{bind}}}{\sqrt{w_t^2 + w_v^2 + \lambda^2}}, \quad S_{\text{final}} = \max(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{joint}}).
+\end{equation}
+Treating the three candidate branches as $m=3$ simultaneous tests under \v{S}id\'{a}k correction~\cite{sidak1967rectangular}, the analytical threshold $\tau = \Phi^{-1}\big((1 - \alpha)^{1/3}\big) = 2.7119$ guarantees family-wise $\text{FPR} \le \alpha = 0.01$. Cross-modal splicing is flagged whenever $S_{\text{final}} > \tau$ yet $Z_{\text{bind}} < 1.645$ alongside a modality mismatch.
