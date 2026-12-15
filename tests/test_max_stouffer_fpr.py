@@ -42,3 +42,17 @@ def test_asymmetric_fallback_and_splice_detection() -> None:
     assert res_splice.is_watermarked
     assert res_splice.triggered_branch == "vis"
     assert res_splice.is_spliced
+
+
+def test_dual_watermarked_splice_detection() -> None:
+    detector = CalibratedMaxStoufferDetector(target_fpr=0.01, correction="sidak")
+
+    # Swapped dual-watermarked pair: both text and image watermarked, yet binding breaks
+    res_swapped = detector.score(z_text=8.0, z_vis=12.0, z_bind=0.1)
+    assert res_swapped.is_watermarked
+    assert res_swapped.is_spliced
+
+    # Intact dual-watermarked pair: both modalities and binding match
+    res_intact = detector.score(z_text=8.0, z_vis=12.0, z_bind=9.0)
+    assert res_intact.is_watermarked
+    assert not res_intact.is_spliced

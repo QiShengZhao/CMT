@@ -62,3 +62,34 @@ def test_single_end_survival_and_detection_signal() -> None:
     assert z_vis_intact > 3.0
     assert z_vis_spliced > 3.0
     assert z_bind_intact > z_bind_spliced
+
+
+def test_bitwise_fm_binding_graceful_decay_and_null() -> None:
+    import numpy as np
+    from cmltw.detection import compute_visual_fm_z_scores
+    from cmltw.watermark import VisualFMInjector
+
+    emb_a = np.ones(16, dtype=np.float32)
+    emb_near = emb_a.copy()
+    emb_near[:2] = -1.0  # slight paraphrase drift
+    emb_far = -emb_a
+
+    enc_map = {"A": emb_a, "A_near": emb_near, "B_far": emb_far}
+    km = DualLayerKeyManager(
+        master_key=b"bitwise-test-key", lsh_bits=64, embed_dim=16, text_encoder=lambda s: enc_map[s]
+    )
+    inj = VisualFMInjector(km, gamma_vis=0.25, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    z0 = torch.randn((1, 16, 16, 16), generator=torch.Generator().manual_seed(7))
+    wm = z0 + 0.25 * inj.build_watermark_pattern((1, 16, 16, 16), lsh_sig=km.compute_text_lsh("A"), device=z0.device, dtype=z0.dtype)
+
+    zv_a, zb_a = compute_visual_fm_z_scores(wm, "A", km, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    _, zb_near = compute_visual_fm_z_scores(wm, "A_near", km, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    _, zb_far = compute_visual_fm_z_scores(wm, "B_far", km, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    assert zv_a > 5.0 and zb_a > 5.0
+    assert zb_near > 0.3 * zb_a  # graceful Hamming decay rather than 0-collapse
+    assert zb_far < zb_near
+
+    # Null check on unwatermarked noise
+    null_lat = torch.randn((1, 16, 16, 16), generator=torch.Generator().manual_seed(99))
+    zv_null, zb_null = compute_visual_fm_z_scores(null_lat, "A", km, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    assert abs(zv_null) < 4.0 and abs(zb_null) < 4.0

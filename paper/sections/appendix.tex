@@ -1,44 +1,82 @@
-\section{Statistical Calibration and FPR Diagnostics}
+\section{Statistical Calibration, Equal-Length \& Sync Diagnostics}
 \label{app:calibration}
 
 \subsection{Family-Wise \v{S}id\'{a}k Calibration and Synchronization}
-For $m=3$ candidate attribution statistics $(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{joint}})$ at family-wise target $\alpha = 0.01$, \v{S}id\'{a}k correction yields $\alpha_{\text{ind}} = 1 - (1 - \alpha)^{1/3} = 0.003344$, corresponding to one-sided Gaussian quantile $\tau = \Phi^{-1}(1 - \alpha_{\text{ind}}) = 2.7119$. Under \texttt{dense\_to\_0.3} crop synchronization across $M_{\text{sync}} = 354$ area/shift hypotheses, each maximum $Z_{\text{sync}}$ is converted via $p_{\text{\v{S}id\'{a}k}} = 1 - (1 - \Phi(-Z_{\text{sync}}))^{M_{\text{sync}}}$ and $Z_{\text{equiv}} = \Phi^{-1}(1 - p_{\text{\v{S}id\'{a}k}})$ so that \texttt{no\_wm} empirical FPR stays below $1\%$ under every crop attack ($0.67\%$ at $N=600$). For \texttt{Tree-Ring}, normalizing radial correlation scores by empirical null standard deviation ($1/1.25$) yields $\text{FPR} \in [0.000, 0.005]$ across $N=200$ \texttt{no\_wm} crop/JPEG latents.
+For $m=3$ attribution branches $(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{joint}})$ at $\alpha=0.01$, \v{S}id\'{a}k correction gives $\tau = \Phi^{-1}((1-0.01)^{1/3}) = 2.7119$. Under \texttt{Early-Exit Dense} calibration across $M_{\text{dense}} = 3019$ scale/shift hypotheses, any maximum $Z_{\text{sync}}$ maps to $Z_{\text{equiv}} = \Phi^{-1}((1 - \Phi(-Z_{\text{sync}}))^{M_{\text{dense}}})$, keeping empirical FPR $\le 0.50\%$ across clean and cropped latents (Table~\ref{tab:e4_sync}). For \texttt{Tree-Ring}, normalizing radial correlation by $1/1.25$ yields $0.00\%\text{--}0.50\%$ FPR across $N=200$ \texttt{no\_wm} crop/JPEG latents.
 
-\subsection{Ten-Seed Null Instability of Unstratified Unigram}
-Table~\ref{tab:unigram_seeds} documents empirical null scores of unstratified random $50\%$ green lists ($\gamma=0.5$) on $N=200$ \texttt{no\_wm} \texttt{Show-o2} generations ($V=151{,}936$) at $\tau=2.7119$, demonstrating why frequency stratification is necessary.
+\begin{table*}[t]
+\centering
+\caption{\textbf{E4 Synchronization scale ablation ($N=200$, GPU cached templates).} \texttt{Early-Exit Dense} matches \texttt{Dense-15} bit-exactly on crops while accelerating clean images $7.1\times$ ($0.56\text{ ms}$ vs.\ $3.96\text{ ms}$).}
+\label{tab:e4_sync}
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Sync Mode & Scales & Clean ms (Early Exit) & Crop Mean ms & Max \texttt{no\_wm} FPR & \texttt{Crop75} ($2.71$ / \texttt{iso1\%}) & \texttt{Crop50} ($2.71$ / \texttt{iso1\%}) & Crop Mean TPR (\texttt{iso1\%}) \\
+\midrule
+\texttt{No Sync} & $1$ & $0.65$ ($0.0\%$) & $0.52$ & $1.00\%$ & $0.5\% / 4.0\%$ & $0.0\% / 1.5\%$ & $0.1\% / 1.9\%$ \\
+\texttt{Coarse-3} & $3$ & $1.18$ ($0.0\%$) & $1.31$ & $0.50\%$ & $31.0\% / 42.5\%$ & $4.5\% / 13.5\%$ & $9.0\% / 14.6\%$ \\
+\texttt{Medium-7} & $7$ & $2.27$ ($0.0\%$) & $2.48$ & $0.50\%$ & $58.0\% / 72.0\%$ & $52.0\% / 63.0\%$ & $30.6\% / 38.5\%$ \\
+\texttt{Coarse-to-Fine} ($4+2$) & $1\to 7$ & $0.71$ ($100\%$) & $2.57$ & $0.50\%$ & $28.5\% / 43.0\%$ & $34.0\% / 47.5\%$ & $18.3\% / 28.5\%$ \\
+\texttt{Dense-15} & $15$ & $3.96$ ($0.0\%$) & $4.50$ & $0.50\%$ & $\mathbf{81.5\% / 91.0\%}$ & $\mathbf{47.5\% / 59.0\%}$ & $\mathbf{35.4\% / 44.1\%}$ \\
+\textbf{\texttt{Early-Exit Dense}} & $1\to 15$ & $\mathbf{0.56}$ ($\mathbf{100\%}$) & $4.47$ & $0.50\%$ & $\mathbf{81.5\% / 91.0\%}$ & $\mathbf{47.5\% / 59.0\%}$ & $\mathbf{35.4\% / 44.1\%}$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Equal-Length Truncation and 50-Seed FPR Stability ($N=600$, $V=151{,}669$)}
+Tables~\ref{tab:equal_len} and~\ref{tab:seed50_fpr} report Stage~A diagnostics proving that \texttt{funi\_d45} maintains $3.1\times\text{--}3.9\times$ higher \texttt{rew1} TPR than \texttt{kgw\_ltw} under strict equal-length truncation ($L=64, 128, 192$) and that frequency stratification compresses $50$-seed FPR standard deviation nearly $8\times$.
 
 \begin{table}[h]
 \centering
-\caption{\textbf{Ten-seed null drift of unstratified \texttt{Unigram-Watermark} ($N=200$ \texttt{no\_wm}, $\tau=2.7119$).}}
-\label{tab:unigram_seeds}
-\small
-\begin{tabular}{cccc}
+\caption{\textbf{Equal-length text truncation ($N=600$, $\tau=2.7119$).}}
+\label{tab:equal_len}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccc}
 \toprule
-Seed & Null Mean $Z_t$ & Null Std $Z_t$ & Emp.\ FPR \\
+Cap $L$ & System & Mean Len & \texttt{Clean} & \texttt{rew1} & \texttt{rew2} \\
 \midrule
-$202401$ & $-2.225$ & $1.362$ & $0.50\%$ \\
-$202402$ & $+0.577$ & $1.316$ & $5.50\%$ \\
-$202403$ & $+3.008$ & $1.183$ & $60.00\%$ \\
-$202404$ & $+1.086$ & $1.262$ & $10.00\%$ \\
-$202405$ & $+0.284$ & $1.245$ & $2.00\%$ \\
-$202406$ & $-1.122$ & $1.649$ & $0.00\%$ \\
-$202407$ & $-2.234$ & $1.195$ & $0.00\%$ \\
-$202408$ & $-0.045$ & $1.401$ & $4.50\%$ \\
-$202409$ & $+2.310$ & $1.257$ & $35.00\%$ \\
-$202410$ & $+1.632$ & $1.151$ & $14.00\%$ \\
+\multirow{3}{*}{$64$} & \texttt{no\_wm} (FPR) & $63.9$ & $0.67\%$ & $0.17\%$ & $0.00\%$ \\
+ & \texttt{kgw\_ltw} & $63.9$ & $95.17\%$ & $4.17\%$ & $3.17\%$ \\
+ & \textbf{\texttt{funi\_d45}} & $64.0 / 63.5$ & $\mathbf{99.50\%}$ & $\mathbf{16.33\%}$ & $\mathbf{11.83\%}$ \\
+\midrule
+\multirow{3}{*}{$128$} & \texttt{no\_wm} (FPR) & $125.5$ & $1.17\%$ & $0.33\%$ & $0.33\%$ \\
+ & \texttt{kgw\_ltw} & $121.3$ & $98.50\%$ & $9.50\%$ & $8.83\%$ \\
+ & \textbf{\texttt{funi\_d45}} & $127.9 / 121.8$ & $\mathbf{100.0\%}$ & $\mathbf{29.33\%}$ & $\mathbf{25.17\%}$ \\
+\midrule
+\multirow{3}{*}{$192$} & \texttt{no\_wm} (FPR) & $157.2$ & $2.00\%$ & $0.67\%$ & $0.50\%$ \\
+ & \texttt{kgw\_ltw} & $151.0$ & $99.00\%$ & $11.00\%$ & $8.50\%$ \\
+ & \textbf{\texttt{funi\_d45}} & $191.4 / 163.4$ & $\mathbf{99.83\%}$ & $\mathbf{40.67\%}$ & $\mathbf{33.67\%}$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\section{Selector Architecture and Single-GPU Compute}
-\label{app:compute}
+\begin{table}[h]
+\centering
+\caption{\textbf{50-seed green-list FPR stability on $N=600$ \texttt{no\_wm} ($V=151{,}669$).}}
+\label{tab:seed50_fpr}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Method ($50$ Seeds) & Split & Mean $\pm$ Std & Median & Max & $\le 1\%$ Seeds & Null Mean $Z$ Range \\
+\midrule
+\texttt{Unigram} & \texttt{clean} & $9.14\% \pm 11.86\%$ & $4.92\%$ & $46.83\%$ & $30\%$ & $[-3.434, +2.607]$ \\
+\texttt{Freq-Unigram} & \texttt{clean} & $\mathbf{2.06\% \pm 1.49\%}$ & $\mathbf{1.50\%}$ & $\mathbf{5.67\%}$ & $30\%$ & $[-0.582, +0.578]$ \\
+\texttt{Unigram} & \texttt{rew1} & $5.97\% \pm 9.79\%$ & $1.58\%$ & $36.00\%$ & $46\%$ & $[-2.617, +2.313]$ \\
+\texttt{Freq-Unigram} & \texttt{rew1} & $\mathbf{1.10\% \pm 0.79\%}$ & $\mathbf{1.00\%}$ & $\mathbf{3.17\%}$ & $\mathbf{60\%}$ & $[-0.546, +0.547]$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
-\texttt{CrossModalSelector} totals $21{,}570$ trainable parameters: \texttt{TextSelectorHead} ($13 \to 128 \to 128 \to 1$ MLP with LayerNorm/GELU) and \texttt{VisualSelectorHead} ($4 \to 32$ stem + $32$-channel depthwise-separable Conv2d residual block with GroupNorm + $1\times 1$ head). Offline shard extraction and GradNorm MGDA training run in under $10$ minutes on cached \texttt{.pt} features. Inference and evaluation run on a single RTX~5090D ($24$\,GB) with peak VRAM $16.68$\,GB (\texttt{Show-o2-1.5B}, generation batch $8$, $15$-step inversion batch $12$, regeneration batch $6$) and $18.34$\,GB (\texttt{Janus-Pro-7B 4-bit}). Measured wall-clock runtimes: $N=200$ text external baselines in $501.4$\,s, $N=200$ adaptive background attacks in $918.9$\,s, $N=200$ regeneration attacks in $1795.7$\,s, and full $N=200$ external image baselines ($12$ attacks) in $4628.2$\,s.
+\section{Selector Architecture and Measured Runtime Profile}
+\label{app:compute}
+\texttt{CrossModalSelector} comprises $21{,}570$ trainable parameters (\texttt{TextSelectorHead} $13\to 128\to 128\to 1$ MLP; \texttt{VisualSelectorHead} $4\to 32$ depthwise-separable \texttt{Conv2d} residual block). On RTX~5090~D~v2 (\texttt{bfloat16}), Stage~1 MGDA takes $2.924\text{ s}$ ($0.083\text{ GB}$ VRAM) after $225.53\text{ s}$ shard extraction; \texttt{Freq-Unigram} builds its mask in $1.418\text{ s}$ CPU. Under Stage~3 detection, $15$-step ODE inversion takes $636.0\text{ ms}$ ($15.17\text{ GB}$ VRAM), whereas \texttt{Freq-Unigram} text scoring takes $0.254\text{ ms}$ ($444\times$ faster than uncached KGW $112.82\text{ ms}$), \texttt{Early-Exit Dense} takes $0.482\text{ ms}$ (\texttt{clean}) / $3.790\text{ ms}$ (\texttt{crop75}), \texttt{Tree-Ring} FFT takes $3.109\text{ ms}$, \texttt{Gaussian Shading} takes $0.676\text{ ms}$, and Max-Stouffer fusion takes $0.005\text{ ms}$.
 
 \section{Per-Domain Breakdowns (\texttt{COCO} vs.\ \texttt{ChartQA})}
 \label{app:domain}
-
-Table~\ref{tab:domain_breakdown} reports per-domain breakdowns across \texttt{MS-COCO} (natural imagery) and \texttt{ChartQA} (scientific charts) for $N=600$ crops/CLIP-FID and $N=200$ Flow-Matching regeneration / external image baselines.
+Table~\ref{tab:domain_breakdown} reports per-domain breakdowns across \texttt{MS-COCO} and \texttt{ChartQA} for $N=600$ and $N=200$ external image baselines.
 
 \begin{table*}[t]
 \centering
@@ -56,7 +94,7 @@ Suite & System & \texttt{gain} & \texttt{CLIP-FID}$\downarrow$ & \texttt{Crop75}
 \midrule
 \multirow{3}{*}{$N=200$ (Img / Joint \texttt{rew1})} & \texttt{tree\_ring} & --- & $.10445 / .28025$ & $32.0\% / 8.0\%$ & $1.0\% / 2.0\%$ & $0.0\% / 2.0\%$ & $100\% / 100\%$ & $99.0\% / 92.0\%$ \\
  & \texttt{gaussian\_shading} & --- & $.08718 / .22543$ & $12.0\% / 3.0\%$ & $0.0\% / 1.0\%$ & $1.0\% / 2.0\%$ & $100\% / 100\%$ & $\mathbf{100\% / 97.0\%}$ \\
- & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.865 / 1.134$ & $\mathbf{.02242 / .16601}$ & $\mathbf{100\% / 98.0\%}$ ($\mathbf{100 / 99}$) & $\mathbf{89.0\% / 56.0\%}$ ($\mathbf{95 / 84}$) & $\mathbf{40.0\% / 10.0\%}$ ($\mathbf{59 / 50}$) & $100\% / 92.0\%$ ($100 / 96$) & $92.0\% / 32.0\%$ ($96 / 70$) \\
+ & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.848 / 1.154$ & $\mathbf{.02242 / .16601}$ & $\mathbf{100\% / 98.0\%}$ ($\mathbf{100 / 99}$) & $\mathbf{89.0\% / 56.0\%}$ ($\mathbf{95 / 84}$) & $\mathbf{40.0\% / 10.0\%}$ ($\mathbf{59 / 50}$) & $100\% / 92.0\%$ ($100 / 96$) & $92.0\% / 32.0\%$ ($96 / 70$) \\
 \bottomrule
 \end{tabular}}
 \end{table*}

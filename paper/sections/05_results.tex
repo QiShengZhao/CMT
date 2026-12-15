@@ -4,7 +4,8 @@
 \subsection{Leak-Free Unified Benchmark ($N=600$)}
 \label{sec:res_v3_600}
 
-Table~\ref{tab:v3_600} and Figures~\ref{fig:v3_robustness}--\ref{fig:v3_fidelity} compare \texttt{no\_wm}, \texttt{baseline\_kgw\_fixed} (KGW-LTW text + static mid-trajectory FM), \texttt{funi\_plus\_fixed} (\texttt{Freq-Unigram} + static mid-trajectory FM), and full CM-LTW (\texttt{funi\_plus\_adap\_l1f70}) across $600$ leak-free samples at iso-energy ($\text{gain}=1.000$).
+Table~\ref{tab:v3_600} and Figures~\ref{fig:v3_robustness}--\ref{fig:v3_fidelity} compare \texttt{no\_wm}, \texttt{baseline\_kgw\_fixed}, \texttt{funi\_plus\_fixed}, and full CM-LTW (\texttt{funi\_plus\_adap\_l1f70}) across $600$ leak-free samples at iso-energy ($\text{gain}=1.000$).
+CM-LTW improves visual fidelity ($\text{LPIPS}: 0.1029\to 0.1012$; $\text{FG\_SSIM}: 0.8381\to 0.8468$) while outperforming \texttt{baseline\_kgw\_fixed} across all $10$ combined \texttt{rew1+image} attacks ($98.67\%\text{--}100.0\%$ on $7/10$ attacks, $90.17\%$ vs.\ $73.00\%$ on \texttt{crop50}) and reaching $0.9991$ \texttt{Splice J50 AUROC}. Domain-adaptive gain ($0.865$ COCO / $1.134$ ChartQA) lifts ChartQA \texttt{crop75} ($82.0\%\to 98.0\%$) and \texttt{crop50} ($47.0\%\to 84.0\%$) while lowering \texttt{COCO CLIP-FID} ($0.02270\to 0.01988$), at the cost of lower extreme \texttt{crop30} ($65.17\%$ vs.\ $69.83\%$ fixed) and higher \texttt{ChartQA CLIP-FID} ($0.09557$ vs.\ $0.08219$).
 
 \begin{table*}[t]
 \centering
@@ -27,26 +28,21 @@ System ($N=600$) & \texttt{gain} & \texttt{CLIP-Txt}$\uparrow$ & \texttt{LPIPS}$
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig1_v3_600_joint_robustness.pdf}
-    \caption{\textbf{Joint multimodal attack robustness ($N=600$).} Under combined \texttt{rew1} paraphrasing and visual attacks, \texttt{funi\_plus\_adap\_l1f70} achieves $98.67\%\text{--}100.0\%$ on $7/10$ attacks and $90.17\%$ on \texttt{crop50}.}
+    \caption{\textbf{Joint multimodal attack robustness ($N=600$).} Under combined \texttt{rew1} paraphrasing and visual attacks, \texttt{funi\_plus\_adap\_l1f70} reaches $98.67\%\text{--}100.0\%$ on $7/10$ attacks and $90.17\%$ on \texttt{crop50}.}
     \label{fig:v3_robustness}
 \end{figure}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig2_v3_600_fidelity_domain.pdf}
-    \caption{\textbf{Domain-adaptive fidelity vs.\ CLIP-FID trade-off ($N=600$).} Lowering natural-scene gain ($0.865$) improves \texttt{COCO CLIP-FID} ($0.02270\to 0.01988$) while boosting ChartQA ($1.134$) trades slightly higher \texttt{ChartQA CLIP-FID} ($0.09557$) for strong crop gains.}
+    \caption{\textbf{Domain-adaptive fidelity vs.\ CLIP-FID trade-off ($N=600$).} Lower natural gain ($0.865$) improves \texttt{COCO CLIP-FID} ($0.02270\to 0.01988$) while boosting ChartQA ($1.134$) trades slightly higher \texttt{ChartQA CLIP-FID} ($0.09557$) for strong crop gains.}
     \label{fig:v3_fidelity}
 \end{figure}
-
-Three findings emerge at $N=600$:
-(1)~CM-LTW improves visual fidelity over fixed carriers ($\text{LPIPS}: 0.1029\to 0.1012$; $\text{FG\_SSIM}: 0.8381\to 0.8468$) while outperforming \texttt{baseline\_kgw\_fixed} across all $10$ combined \texttt{rew1+image} attacks ($98.67\%\text{--}100.0\%$ on \texttt{clean/jpeg50/jpeg15/noise08/resize25/blur2/crop75}, $90.17\%$ vs.\ $73.00\%$ on \texttt{crop50}) and achieving $0.9991$ \texttt{Splice J50 AUROC}.
-(2)~Domain-adaptive gain ($0.865$ on COCO, $1.134$ on ChartQA) boosts ChartQA \texttt{crop75} ($82.0\%\to 98.0\%$) and \texttt{crop50} ($47.0\%\to 84.0\%$) relative to \texttt{baseline\_kgw\_fixed}, while reducing \texttt{COCO CLIP-FID} to $0.01988$.
-(3)~Transparently, shifting energy toward ChartQA slightly lowers extreme \texttt{crop30} ($65.17\%$ vs.\ $69.83\%$ for \texttt{funi\_plus\_fixed}), raises \texttt{ChartQA CLIP-FID} ($0.09557$ vs.\ $0.08219$), and \texttt{Freq-Unigram} trades lower \texttt{CLIP-Txt} ($0.7608$ vs.\ $0.8067$) for $3.8\times$ stronger paraphrase survival ($41.67\%$ vs.\ $10.83\%$).
 
 \subsection{External Image Baselines and Regeneration ($N=200$)}
 \label{sec:res_ext_img}
 
-Table~\ref{tab:ext_img} compares \texttt{funi\_plus\_adap\_l1f70} against paired \texttt{Tree-Ring} and \texttt{Gaussian Shading} on $N=200$ samples sharing the same $z_0$ seed ($2026$).
+Table~\ref{tab:ext_img} and Figure~\ref{fig:qualitative} compare CM-LTW against paired \texttt{Tree-Ring} and \texttt{Gaussian Shading} ($N=200$, shared $z_0$ seed $2026$). All three methods match at $98\%\text{--}100\%$ on non-crop distortions, while CM-LTW achieves $5.4\times\text{--}5.8\times$ lower LPIPS, $\sim 1.6\times\text{--}2.0\times$ lower \texttt{CLIP-FID}, single-pass crop survival ($99.5\%/89.5\%$ vs.\ $0.5\%\text{--}21.0\%$), and cross-modal splicing ($1.0000$ vs.\ $0.5000$). Conversely, under deep half-trajectory regeneration (\texttt{regen\_t50}), $z_0$ baselines outperform mid-trajectory injection on image-only TPR ($95.5\%\text{--}98.5\%$ vs.\ $62.0\%$, recovered to $83.0\%$ via joint \texttt{rew1}).
 
 \begin{table*}[t]
 \centering
@@ -73,13 +69,11 @@ System ($N=200$) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \t
     \label{fig:qualitative}
 \end{figure*}
 
-The comparison reveals a clear physical division of strengths:
-all three methods match at $98\%\text{--}100\%$ on standard non-crop distortions, while CM-LTW dominates same-seed perceptual fidelity ($5.4\times\text{--}5.8\times$ lower LPIPS), distributional alignment ($\sim 1.6\times\text{--}2.0\times$ lower \texttt{CLIP-FID}), single-pass crop survival ($99.5\%/89.5\%$ vs.\ $0.5\%\text{--}21.0\%$), and cross-modal splicing ($1.0000$ vs.\ $0.5000$). Figure~\ref{fig:qualitative} visually confirms how $z_0$ baselines rewrite chart bars and axes, whereas CM-LTW concentrates perturbations away from chart foregrounds. Conversely, under heavy half-trajectory Flow-Matching regeneration (\texttt{regen\_t50}), $z_0$ baselines retain superior image-only robustness ($95.5\%\text{--}98.5\%$ vs.\ $62.0\%$, recovered to $83.0\%$ via joint \texttt{rew1} detection), because mid-trajectory injection prioritizes layout preservation over global trajectory alteration.
-
-\subsection{External Text Baselines ($N=200$)}
+\subsection{External Text Baselines, Length \& Seed Controls}
 \label{sec:res_ext_txt}
 
-Table~\ref{tab:ext_txt} benchmarks \texttt{Freq-Unigram} against \texttt{KGW-LTW}, \texttt{SynthID-Text}, and unstratified \texttt{Unigram-Watermark}.
+Table~\ref{tab:ext_txt} compares \texttt{Freq-Unigram} against \texttt{KGW-LTW}, \texttt{SynthID-Text}, and \texttt{Unigram-Watermark}.
+\texttt{SynthID-Text} achieves distortion-free fluency ($\text{PPL}=5.114$) but collapses to $0.5\%/0.0\%$ under \texttt{Qwen2.5-3B} paraphrasing. Across $50$ random seeds on $V=151{,}669$ (Appendix~\ref{app:calibration}), unstratified \texttt{Unigram-Watermark} suffers $9.14\% \pm 11.86\%$ clean FPR (up to $46.83\%$, only $30\%$ of seeds $\le 1\%$), whereas \texttt{Freq-Unigram} shrinks null-mean drift $5.2\times$ ($2.06\% \pm 1.49\%$ clean, $1.10\% \pm 0.79\%$ \texttt{rew1}). Even after choosing a zero-FPR unstratified seed (\texttt{202406}), \texttt{Freq-Unigram} still holds $3.2\times\text{--}60\times$ paraphrase advantage over \texttt{KGW-LTW} and \texttt{SynthID-Text}. Moreover, controlling for \texttt{funi\_d45}'s longer natural length ($219.04$ vs.\ $158.44$ \texttt{kgw\_ltw} tokens at $N=600$) via strict prefix truncation (Table~\ref{tab:equal_len} in Appendix~\ref{app:calibration}) confirms that \texttt{funi\_d45} preserves $3.1\times\text{--}3.9\times$ higher \texttt{rew1} TPR at matched lengths ($L=64$: $16.33\%$ vs.\ $4.17\%$; $L=128$: $29.33\%$ vs.\ $9.50\%$).
 
 \begin{table}[t]
 \centering
@@ -97,19 +91,96 @@ Text System & \texttt{CLIP-Txt}$\uparrow$ & \texttt{PPL}$\downarrow$ & \texttt{C
 \texttt{unigram\_orig}$^\dagger$ & $0.7961$ & $8.145$ & $\mathbf{100\%}$ & $\mathbf{47.5\%}$ & $\mathbf{52.5\%}$ & $\mathbf{100\%}$ \\
 \texttt{funi\_d45} (Ours) & $0.7857$ & $11.008$ & $\mathbf{100\%}$ & $30.0\%$ & $30.0\%$ & $\mathbf{100\%}$ \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Selected zero-FPR \texttt{seed=202406}; 10 random seeds show $0.00\%\text{--}60.00\%$ FPR drift.}
+\multicolumn{7}{l}{\footnotesize $^\dagger$Selected zero-FPR \texttt{seed=202406}; $50$ random seeds show $0.00\%\text{--}46.83\%$ clean FPR.}
 \end{tabular}}
 \end{table}
 
-\texttt{SynthID-Text} achieves distortion-free fluency ($\text{PPL}=5.114$ matching \texttt{no\_wm} $5.132$) but collapses to $0.5\%/0.0\%$ once \texttt{Qwen2.5-3B} breaks its $4$-gram context keys. Across $10$ random keys (\texttt{202401..202410}), unstratified \texttt{Unigram-Watermark} suffers severe null drift ($-2.23\text{ to }+3.01$, empirical FPR $0.00\%\text{--}60.00\%$). Selecting a compliant key (\texttt{seed=202406}) outperforms \texttt{funi\_d45} on single-modality \texttt{rew1} ($47.5\%$ vs.\ $30.0\%$) and fluency ($\text{PPL}=8.145$ vs.\ $11.008$), proving that frequency stratification and numeric protection carry a concrete perplexity cost in exchange for reliable FPR calibration and a $3.2\times\text{--}60\times$ paraphrase advantage over \texttt{kgw\_ltw} and \texttt{synthid\_text}.
+\subsection{E1: Adaptive Mechanism Decoupling Ablation ($N=200$)}
+\label{sec:res_decoupling}
 
-\subsection{Ablations and Targeted Adaptive Attacks}
-\label{sec:ablation_adv}
+\begin{table*}[t]
+\centering
+\caption{\textbf{E1 Six-arm mechanism decoupling on $N=200$ paired samples.} Format reports Image-Only / Joint-\texttt{rew1} TPR ($\tau=2.7119$).}
+\label{tab:e1_decoupling}
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Arm ($N=200$) & \texttt{L1 / RMS} (\texttt{gain}) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{BG\_SSIM}$\uparrow$ & \texttt{CLIP-FID}$\downarrow$ & \texttt{JPEG15} & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} \\
+\midrule
+A. \texttt{Fixed} & $1.000 / \text{---}$ ($1.000$) & $0.1040$ & $0.8415$ & $0.9144$ & $\mathbf{0.07430}$ & $92.5\% / 97.0\%$ & $87.5\% / 93.0\%$ & $64.5\% / 84.0\%$ & $37.5\% / 62.0\%$ \\
+B. \texttt{Spatial-Only} & $1.000 / 1.081$ ($1.000$) & $0.1091$ & $0.8475$ & $0.8960$ & $0.07892$ & $93.5\% / 97.0\%$ & $86.0\% / 94.0\%$ & $65.0\% / 80.5\%$ & $36.0\% / 61.0\%$ \\
+\textbf{C. \texttt{Gain-Only}} & $1.001 / 1.001$ ($1.001$) & $\mathbf{0.0972}$ & $0.8488$ & $\mathbf{0.9270}$ & $0.07717$ & $97.5\% / 99.0\%$ & $98.5\% / \mathbf{100\%}$ & $\mathbf{75.0\% / 90.5\%}$ & $27.0\% / 55.0\%$ \\
+D. \texttt{Full CM-LTW} & $1.001 / \text{---}$ ($1.001$) & $0.1010$ & $0.8536$ & $0.9115$ & $0.08211$ & $\mathbf{98.0\% / 100\%}$ & $\mathbf{99.0\%} / 99.5\%$ & $72.5\% / 89.5\%$ & $25.0\% / 54.5\%$ \\
+E. \texttt{Random-Spatial} & $1.000 / 1.081$ ($1.000$) & $0.1150$ & $0.8288$ & $0.9069$ & $0.07973$ & $92.0\% / 95.5\%$ & $91.0\% / 96.5\%$ & $67.5\% / 85.5\%$ & $\mathbf{42.0\% / 65.0\%}$ \\
+F. \texttt{Heuristic-Spatial} & $1.000 / 1.045$ ($1.000$) & $0.1004$ & $\mathbf{0.8676}$ & $0.8953$ & $0.07655$ & $90.5\% / 97.0\%$ & $82.0\% / 91.5\%$ & $61.5\% / 81.5\%$ & $36.0\% / 61.5\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
 
-Figure~\ref{fig:ablation_janus}(a) summarizes the $N=100$ component ablation: adding invertibility weighting (\texttt{sel\_inv\_aware}) raises \texttt{ChartQA DblRew+JPG50} from $74.0\%$ to $90.0\%$, and adding domain-adaptive gain with foreground flooring (\texttt{sel\_domain\_adaptive\_v2}) reaches $99.0\%$ overall ($98.0\%$ ChartQA), $100.0\%$ \texttt{DblRew+Noise}, and $0.9985$ \texttt{Splice J50 AUROC} at $\text{FG\_SSIM}=0.8752$.
+Table~\ref{tab:e1_decoupling} and our $N=100$ ablation (Figure~\ref{fig:ablation_janus}(a)) isolate where each visual improvement originates:
+(1)~\textbf{Variance-adaptive scalar gain dominates:} Removing the neural spatial mask altogether (\texttt{C. Gain-Only}, $g \in \{0.848, 1.154\}$ for COCO/ChartQA) achieves the best overall \texttt{LPIPS} ($0.0972$), \texttt{BG\_SSIM} ($0.9270$), and matches or beats \texttt{Full CM-LTW} across crops ($100.0\%$ \texttt{crop75}, $90.5\%$ \texttt{crop50}, net $+14$ and $+13$ ChartQA wins over \texttt{A. Fixed}).
+(2)~\textbf{Learned spatial placement genuinely protects foregrounds:} At strictly matched L1 ($1.000$) and RMS ($1.081$) energy against \texttt{E. Random-Spatial}, \texttt{B. Spatial-Only} raises \texttt{FG\_SSIM} ($0.8475$ vs.\ $0.8288$; COCO $+0.0271$) and lowers LPIPS ($0.1091$ vs.\ $0.1150$). However, L1 peaking inflates RMS amplitude ($1.081$), causing uniform or heuristic maps (\texttt{F. Heuristic-Spatial}: highest $\text{FG\_SSIM}=0.8676$, $\text{LPIPS}=0.1004$) to outperform L1-peaked spatial weighting on global distortion and crop stability.
 
-To test whether an adversary can exploit spatial selectivity by corrupting only background pixels, Table~\ref{tab:adv_bg} evaluates gray-box (low-gradient bottom $60\%$: blur $r=3$, noise $\sigma=0.08$) and white-box oracle (bottom $60\%$ of exact \texttt{cfg\_sens\_map}: blur $r=3$, noise $\sigma=0.10$) background attacks on $N=200$.
-Even when the white-box oracle preserves $98.52\%$ of unwatermarked foreground SSIM while crushing background SSIM to $0.1392$, CM-LTW's $p_v \ge 0.70$ foreground floor and L1 normalization retain $100.0\%$ detection ($95\%$ CI $[1.000, 1.000]$) and $0.9999$ splice AUROC at $0.00\%$ FPR, despite a modest mean $Z_v$ reduction vs.\ uniform \texttt{funi\_plus\_fixed} ($9.97$ vs.\ $11.11$).
+\subsection{E3: Fault-Tolerant Cross-Modal Binding ($N=200$)}
+\label{sec:res_binding}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{E3 Nine-scenario bitwise CLIP SimHash binding ($N=200$).} \texttt{no\_wm} empirical attribution/splice rates are $1.0\%/1.0\%$ (\texttt{clean}) and $0.0\%/0.0\%$ (\texttt{jpeg50}).}
+\label{tab:e3_binding}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Scenario / Integrity Test & \texttt{clean} ($Z_v / Z_b / \rho$) & \texttt{jpeg50} ($Z_v / Z_b / \rho$) & Tri-State (Int / Unc / Spl, \texttt{C}) \\
+\midrule
+1. \texttt{intact\_orig} ($A+A$) & $28.01 / 22.26 / 1.028$ & $12.90 / 9.63 / 0.962$ & $\mathbf{100.0\%} / 0.0\% / 0.0\%$ \\
+2. \texttt{paraphrase\_rew1} ($A'+A$) & $28.01 / 12.93 / 0.597$ & $12.90 / 5.68 / 0.574$ & $33.0\% / 63.0\% / 4.0\%$ \\
+3. \texttt{paraphrase\_rew2} ($A''+A$) & $28.01 / 12.43 / 0.570$ & $12.90 / 5.52 / 0.543$ & --- \\
+4. \texttt{dual\_wm\_rand\_swap} & $28.01 / 1.70 / 0.080$ & $12.90 / 0.78 / 0.089$ & $0.5\% / 8.0\% / \mathbf{91.5\%}$ \\
+5. \texttt{hard\_same\_topic} & $28.01 / 8.54 / 0.397$ & $12.90 / 3.86 / 0.386$ & $7.5\% / 51.0\% / 41.5\%$ \\
+6. \texttt{human\_text\_swap} & $28.01 / 8.04 / 0.361$ & $12.90 / 3.69 / 0.347$ & $7.5\% / 46.5\% / 46.0\%$ \\
+8. \texttt{num\_tampered} ($n=80$) & $24.29 / 16.91 / 0.899$ & $8.20 / 5.15 / 0.823$ & --- \\
+\midrule
+\multicolumn{2}{l}{\textbf{Pair Integrity via $\rho_{\text{bind}}$ (AUROC / TPR@1\%FAR / F1):}} & \texttt{clean} & \texttt{jpeg50} \\
+\multicolumn{2}{l}{\quad \texttt{orig\_vs\_rand} (cos $=0.5892$)} & $1.0000 / 100\% / 0.995$ & $0.9996 / 99.0\% / 0.990$ \\
+\multicolumn{2}{l}{\quad \texttt{orig\_vs\_hard} (cos $=0.8133$)} & $0.9999 / 99.5\% / 0.993$ & $0.9787 / 90.5\% / 0.945$ \\
+\multicolumn{2}{l}{\quad \texttt{rew1\_vs\_rand}} & $0.9802 / 69.5\% / 0.815$ & $0.9544 / 50.5\% / 0.667$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Replacing monolithic HMAC hashing with $64$-bit bit-wise centered CLIP SimHash binding keeps visual fidelity unchanged ($\text{LPIPS}=0.1005$, $\text{FG\_SSIM}=0.8559$) while eliminating paraphrase collapse ($Z_b = 12.93 / 5.68$ under \texttt{rew1} for \texttt{clean}/\texttt{jpeg50}). Moreover, $\rho_{\text{bind}}$ remains nearly JPEG-invariant ($1.028\to 0.962$ intact; $0.597\to 0.574$ \texttt{rew1}; $0.080\to 0.089$ random swap), yielding $0.9996\text{--}1.0000$ AUROC on random dual-watermarked swaps and $0.9787\text{--}0.9999$ AUROC on hardest same-domain swaps. Meanwhile, single-modality swaps (\texttt{human\_img\_swap}) maintain $84.0\%\text{--}89.5\%$ fixed-rule splicing recall at $100\%$ attribution.
+
+\subsection{E2 \& E4: Three-Stage Compute Cost and Crop Sync}
+\label{sec:res_cost}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{E2 Three-stage compute benchmark on RTX~5090~D~v2 ($N=100\times 3$ rounds, \texttt{bfloat16}).} Image generation overhead uses steady-state \texttt{no\_wm} median ($1668.6\text{ ms}$) to avoid round-1 VAE warmup bias; detection includes $636.0\text{ ms}$ $15$-step ODE inversion.}
+\label{tab:e2_cost}
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+System & Train Params / State & Offline Train (h) & Pair \texttt{cap128} (ms / OH) & Pair \texttt{nat220} (ms / OH) & Gen GPU-h/1k (\texttt{128}/\texttt{nat}) & VRAM (GB) & Detect (ms / GPU-h/1k) \\
+\midrule
+\texttt{No Watermark} & $0$ & $0$ & $2039.5$ ($0.00\%$) & $2263.4$ ($0.00\%$) & $0.5665 / 0.6287$ & $16.105$ & --- \\
+\texttt{Tree-Ring} & $0$ & $0$ & $2033.5$ ($\sim 0\%$) & $2257.4$ ($\sim 0\%$) & $0.5664 / 0.6286$ & $16.105$ & $639.1$ ($0.1775$) \\
+\texttt{Gaussian Shading} & $0$ & $0$ & $2035.8$ ($\sim 0\%$) & $2259.7$ ($\sim 0\%$) & $0.5676 / 0.6298$ & $16.105$ & $636.7$ ($0.1769$) \\
+\texttt{KGW + Fixed} & $0$ & $0$ & $2308.3$ ($+13.2\%$) & $2671.1$ ($+18.0\%$) & $0.6425 / 0.7433$ & $16.109$ & $749.1$ ($0.2081$) \\
+\texttt{Freq-Unigram + Fixed} & $0$ train + $19\text{ KB}$ & $0$ ($1.4\text{ s}$ CPU) & $2041.8$ ($+0.11\%$) & $2308.0$ ($+1.97\%$) & $0.5685 / 0.6424$ & $16.109$ & $636.8$ ($0.1769$) \\
+\textbf{\texttt{CM-LTW (Gain-Only)}} & $0$ train + $1$ sc.\ + $19\text{ KB}$ & $0$ & $2043.7$ ($+0.21\%$) & $2309.9$ ($+2.05\%$) & $0.5697 / 0.6437$ & $16.109$ & $636.8$ ($0.1769$) \\
+\textbf{\texttt{CM-LTW (Full)}} & $21{,}570$ sel.\ + $19\text{ KB}$ & $0.0635$ ($228.5\text{ s}$) & $2040.7$ ($+0.06\%$) & $2306.9$ ($+1.92\%$) & $0.5684 / 0.6424$ & $16.109$ & $636.8$ ($0.1769$) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Table~\ref{tab:e2_cost} demonstrates that CM-LTW adds $<2.4\%$ online pair-generation overhead even including natural length differences (and $<0.6\%$ at fixed length, $+4\text{ MB}$ VRAM; using mean \texttt{no\_wm} vs.\ steady-state median differs by $<0.4\%$). Offline MGDA training takes $2.92\text{ s}$ ($0.083\text{ GB}$ VRAM) after one-time $225.5\text{ s}$ shard extraction. Post-hoc detection is dominated by $636.0\text{ ms}$ $15$-step ODE inversion ($15.17\text{ GB}$ VRAM, shared by all latent methods), whereas our \texttt{Early-Exit Dense} synchronization (Table~\ref{tab:e4_sync} in Appendix~\ref{app:calibration}) takes $0.48\text{--}0.56\text{ ms}$ on uncropped images ($7.1\times$ faster than $15$-scale search) and $3.79\text{--}4.59\text{ ms}$ worst-case on crops with zero crop-TPR loss.
+
+\subsection{Adaptive Background Attacks and Cross-Architecture Discrete VQ}
+\label{sec:res_adv_janus}
 
 \begin{table}[t]
 \centering
@@ -149,10 +220,7 @@ Attack & System & \texttt{FG / BG SSIM} & \texttt{Img-Only TPR} & \texttt{Joint 
     \label{fig:ablation_janus}
 \end{figure*}
 
-\subsection{Cross-Architecture Validation on Discrete VQ}
-\label{sec:res_janus}
-
-Table~\ref{tab:janus} and Figure~\ref{fig:ablation_janus}(b) report zero-shot selector transfer from \texttt{Janus-Pro-1B} to \texttt{Janus-Pro-7B 4-bit}~\cite{chen2025januspro}. On \texttt{ChartQA-500}, selective gating prevents the accuracy collapse of \texttt{static} text watermarking ($30.6\%\to 17.4\%$ relaxed accuracy across $\delta \in [3.5, 5.5]$) and sharply suppresses numeric gating ($p_{t,\text{num}} = 0.138\text{--}0.228$), though without budget locking it does not strictly Pareto-dominate entropy gating (\texttt{ltw\_entropy\_only}). Under \texttt{Joint-200} VQ image attacks, VQ re-encoding keeps PSNR low ($12.93\text{--}14.19\text{ dB}$), and naive VQ spatial masking trades $-7.0\%$ \v{S}id\'{a}k \texttt{JPG50} TPR ($84.5\%$ vs.\ $91.5\%$) and $-0.0405$ splice AUROC for $+0.94\text{ dB}$ PSNR—explaining why continuous Flow-Matching latents serve as the primary high-fidelity visual substrate.
+Table~\ref{tab:adv_bg} shows that even when a white-box oracle blurs/noises the bottom $60\%$ CFG background while preserving $98.52\%$ of \texttt{no\_wm} foreground SSIM, CM-LTW sustains $100.0\%$ detection ($[1.000, 1.000]$) and $0.9999$ splice AUROC at $0.00\%$ FPR. On discrete VQ (\texttt{Janus-Pro-7B 4-bit}, Table~\ref{tab:janus} and Figure~\ref{fig:ablation_janus}(b)), zero-shot $1\text{B}\to 7\text{B}$ selector transfer prevents \texttt{static} ChartQA accuracy collapse ($30.6\%\to 17.4\%$) while suppressing numeric gating ($p_{t,\text{num}}=0.138\text{--}0.228$), though VQ re-encoding limits spatial masking ($\text{PSNR}=14.19\text{ dB}$, $-7.0\%$ \texttt{JPG50} TPR vs.\ \texttt{ltw\_entropy\_only}).
 
 \begin{table}[t]
 \centering

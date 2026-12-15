@@ -665,6 +665,8 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
         gain_max: float = 1.35,
         p_v_floor: float = 0.0,
         norm_mode: str = "rms",
+        spatial_ablation_mode: str = "learned",
+        spatial_perm_seed: int = 12345,
     ) -> List[Dict]:
         """
         Unified Flow Matching image generation supporting same-seed comparison across:
@@ -789,29 +791,43 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
                 )
                 cfg_sens_map = cfg_mid
                 if wm_mode == "mid_velocity":
-                    p_v_map = gate_mid
-                    if invertibility_weight:
-                        p_v_map = p_v_map * (0.35 + 0.65 * tol_mid)
-                    if preserve_energy:
-                        if spatial_contrast_gamma != 1.0:
-                            p_v_map = p_v_map.clamp_min(1e-4).pow(spatial_contrast_gamma)
-                        if norm_mode == "l1":
-                            for _ in range(2):
-                                mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
-                                p_v_map = (p_v_map / mean_p).clamp(max(0.15, float(p_v_floor)), 2.0)
-                            mean_final = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
-                            p_v_map = p_v_map / mean_final
-                        elif exact_rms:
-                            mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
-                            p_v_map = (p_v_map / mean_p).clamp(max(0.25, float(p_v_floor)), 2.2)
-                            for _ in range(2):
-                                rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
-                                p_v_map = (p_v_map / rms).clamp(max(0.15, float(p_v_floor)), 2.2)
-                            rms_final = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
-                            p_v_map = p_v_map / rms_final
+                    if spatial_ablation_mode == "uniform":
+                        p_v_map = torch.ones_like(gate_mid)
+                    else:
+                        if spatial_ablation_mode == "heuristic_cfg":
+                            p_v_map = (1.0 - 0.5 * cfg_mid).clamp(0.1, 1.0)
                         else:
-                            rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
-                            p_v_map = (p_v_map / rms).clamp(max(0.1, float(p_v_floor)), 2.0)
+                            p_v_map = gate_mid
+                        if invertibility_weight:
+                            p_v_map = p_v_map * (0.35 + 0.65 * tol_mid)
+                        if preserve_energy:
+                            if spatial_contrast_gamma != 1.0:
+                                p_v_map = p_v_map.clamp_min(1e-4).pow(spatial_contrast_gamma)
+                            if norm_mode == "l1":
+                                for _ in range(2):
+                                    mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
+                                    p_v_map = (p_v_map / mean_p).clamp(max(0.15, float(p_v_floor)), 2.0)
+                                mean_final = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
+                                p_v_map = p_v_map / mean_final
+                            elif exact_rms:
+                                mean_p = p_v_map.mean(dim=(1, 2, 3), keepdim=True).clamp_min(1e-4)
+                                p_v_map = (p_v_map / mean_p).clamp(max(0.25, float(p_v_floor)), 2.2)
+                                for _ in range(2):
+                                    rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
+                                    p_v_map = (p_v_map / rms).clamp(max(0.15, float(p_v_floor)), 2.2)
+                                rms_final = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
+                                p_v_map = p_v_map / rms_final
+                            else:
+                                rms = p_v_map.pow(2).mean(dim=(1, 2, 3), keepdim=True).sqrt().clamp_min(1e-4)
+                                p_v_map = (p_v_map / rms).clamp(max(0.1, float(p_v_floor)), 2.0)
+                        if spatial_ablation_mode == "random_perm":
+                            perm_maps = []
+                            for bi in range(b):
+                                flat_m = p_v_map[bi].reshape(-1)
+                                g_perm = torch.Generator(device="cpu").manual_seed(int(spatial_perm_seed) + bi)
+                                idx_perm = torch.randperm(flat_m.numel(), generator=g_perm).to(flat_m.device)
+                                perm_maps.append(flat_m[idx_perm].view_as(p_v_map[bi]))
+                            p_v_map = torch.stack(perm_maps, dim=0)
                     if adaptive_gain_ref is not None:
                         gain = (x1_raw_var_vec.clamp_min(1e-4) / float(adaptive_gain_ref)).pow(0.35).clamp(
                             float(gain_min), float(gain_max)
@@ -849,6 +865,8 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
                 "cfg_sens_map": cfg_sens_map[i : i + 1].cpu(),
                 "x1_raw_var": float(x1_raw_var_vec[i].item()),
                 "applied_gain": float(applied_gain_vec[i].item()),
+                "p_v_l1": float(p_v_map[i].mean().item()),
+                "p_v_rms": float(p_v_map[i].pow(2).mean().sqrt().item()),
             })
         return out
 

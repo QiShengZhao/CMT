@@ -1,27 +1,22 @@
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Backbones and Compute Budget.}
-We evaluate CM-LTW across both major unified multimodal generation paradigms on a single 24\,GB GPU (RTX~5090D):
+\paragraph{Backbones and Hardware.}
+We evaluate CM-LTW across both unified multimodal paradigms on a single $24\text{ GB}$ GPU (\texttt{NVIDIA GeForce RTX 5090 D v2}, \texttt{bfloat16}):
+(1)~\textbf{\texttt{Show-o2-1.5B}~\cite{xie2025showo2}} (AR + Flow Matching, $V=151{,}669$ tokens, $20$-step Euler ODE with $\text{time\_shifting\_factor}=3.0$ and $\text{guidance\_scale}=5.0$ at $432\times 432$, $15$-step unconditional inversion at $\text{guidance\_scale}=0.0$, generation batch $8$, inversion batch $12$); and
+(2)~\textbf{\texttt{Janus-Pro-1B / 7B 4-bit}~\cite{chen2025januspro}} (discrete AR + VQ-VAE, testing zero-shot $1\text{B}\to 7\text{B}$ selector transfer).
+
+\paragraph{Leak-Free Suites and Extended Studies (E1--E4, Stage A).}
+Prompts remove ground-truth chart answers to prevent numeric leakage, pairing \texttt{MS-COCO}~\cite{lin2014microsoft} natural scenes with \texttt{ChartQA}~\cite{masry2022chartqa} charts across seven coordinated evaluations:
 \begin{itemize}
-    \item \textbf{AR + Flow Matching (\texttt{Show-o2-1.5B}~\cite{xie2025showo2}):} Primary backbone using $20$-step Euler ODE sampling ($\text{time\_shifting\_factor}=3.0$, $\text{guidance\_scale}=5.0$) for $432\times 432$ image synthesis, paired with $15$-step unconditional ODE inversion ($\text{guidance\_scale}=0.0$, peak VRAM $16.68\text{ GB}$).
-    \item \textbf{Discrete AR + VQ (\texttt{Janus-Pro-1B / 7B 4-bit}~\cite{chen2025januspro}):} Used to test zero-shot selector transfer across model scales ($1\text{B}\to 7\text{B}$) and contrast discrete VQ-VAE tokenization against continuous Flow-Matching latents (peak VRAM $18.34\text{ GB}$).
+    \item \textbf{Main $N=600$ Unified Suite:} $300$ COCO + $300$ ChartQA ($\text{max\_new\_tokens}=220$), with \texttt{Freq-Unigram} calibrated on a disjoint $400$-text corpus.
+    \item \textbf{Stage A Length \& Seed Stability Controls ($N=600$):} Equal-length text truncation at $L \in \{64, 128, 192\}$ tokens and $50$-seed green-list FPR sweeps on $V=151{,}669$.
+    \item \textbf{Paired $N=200$ External SOTA \& Regeneration Suites:} $100$ COCO + $100$ ChartQA (shared $z_0$ seed $2026$) comparing \texttt{Tree-Ring}~\cite{wen2023treerings}, \texttt{Gaussian Shading}~\cite{yang2024gaussian}, \texttt{Unigram-Watermark}~\cite{zhao2024provable}, and \texttt{SynthID-Text}~\cite{dathathri2024scalable}, plus \texttt{regen\_t75}/\texttt{regen\_t50} ($20$-step Euler, $\text{guidance\_scale}=3.0$) and gray-/white-box adaptive background attacks.
+    \item \textbf{E1 Mechanism Decoupling ($N=200$):} Six controlled arms (\texttt{Fixed}, \texttt{Spatial-Only}, \texttt{Gain-Only}, \texttt{Full CM-LTW}, \texttt{Random-Spatial}, \texttt{Heuristic-Spatial}) under identical \texttt{funi\_d45} texts and seed $2026$ over \texttt{clean}, \texttt{jpeg15}, \texttt{crop75}, \texttt{crop50}, \texttt{crop30}, and \texttt{crop50\_jpeg50}.
+    \item \textbf{E3 Nine-Scenario Binding Matrix ($N=200$):} Evaluates $64$-bit bit-wise CLIP SimHash binding across clean/JPEG50, $1\times/2\times$ paraphrasing (\texttt{Qwen2.5-3B-Instruct}~\cite{qwen25}), dual-watermarked random and hardest same-topic swaps, human swaps, digit tampering, and unwatermarked pairs.
+    \item \textbf{E2 Three-Stage Efficiency ($N=100\times 3$) \& E4 Sync Ablation ($N=200$):} Warmup + $3$ timed rounds with \texttt{torch.cuda.synchronize()} measuring offline training, equal-length (\texttt{cap128}) vs.\ natural (\texttt{nat220}) generation, ODE inversion, and $6$ sync modes (\texttt{no\_sync}, \texttt{coarse\_3}, \texttt{medium\_7}, \texttt{dense\_15}, \texttt{coarse\_to\_fine}, \texttt{early\_exit\_dense}).
+    \item \textbf{Discrete Cross-Architecture \& Component Ablations:} $N=100$ Show-o2 ablation plus \texttt{Janus-Pro-7B} \texttt{ChartQA-500} and \texttt{Joint-200}.
 \end{itemize}
 
-\paragraph{Leak-Free Benchmarks.}
-To eliminate prompt-hint leakage during text generation, we exclude ground-truth chart answers from text prompts and evaluate on three public suites pairing \texttt{MS-COCO}~\cite{lin2014microsoft} natural scenes with \texttt{ChartQA}~\cite{masry2022chartqa} structured charts:
-(1)~\textbf{Unified $N=600$ Suite} ($300$ COCO + $300$ ChartQA, $\text{max\_new\_tokens}=220$), with \texttt{Freq-Unigram} token frequencies calibrated on a disjoint $400$-sample corpus;
-(2)~\textbf{Paired $N=200$ Deep-Eval Suite} ($100$ COCO + $100$ ChartQA, shared noise seed $2026$) for Flow-Matching regeneration, external image baselines, external text baselines, and targeted adaptive background attacks; and
-(3)~\textbf{Ablation \& Cross-Architecture Suites}, comprising a $N=100$ component ablation ($50$ COCO + $50$ ChartQA) on \texttt{Show-o2} plus \texttt{ChartQA-500} Pareto and \texttt{Joint-200} evaluations on \texttt{Janus-Pro-7B 4-bit}.
-
-\paragraph{Attacks, External Baselines, and Strict FPR Calibration.}
-We evaluate $10$ standard image distortions (\texttt{clean}, \texttt{jpeg50}, \texttt{jpeg15}, \texttt{noise08} with $\sigma=0.08$, \texttt{resize25}, \texttt{blur2} with $r=2$, \texttt{crop75}, \texttt{crop50}, \texttt{crop30}, and \texttt{crop50\_jpeg50}), $2$ Flow-Matching regeneration attacks (\texttt{regen\_t75}, \texttt{regen\_t50} re-noising and re-sampling with $20$ Euler steps at $\text{guidance\_scale}=3.0$), $2$ targeted background attacks (\texttt{adv\_gray\_bg}, \texttt{adv\_white\_bg}; detailed in Section~\ref{sec:ablation_adv}), $4$ text attacks (\texttt{clean}, \texttt{rew1}, \texttt{rew2} via \texttt{Qwen2.5-3B-Instruct}~\cite{qwen25}, and $50\%$ prefix truncation \texttt{trunc50}), and cross-modal splicing $(T'_{(i+37)\bmod N}, I_i)$.
-
-All baselines are calibrated on unwatermarked \texttt{no\_wm} outputs at threshold $\tau = 2.7119$ (target $\text{FPR} \le 1\%$):
-\texttt{Tree-Ring}~\cite{wen2023treerings} ($r=9$ shifted 2D FFT ring, radial-correlation variance scaled by $1/1.25$, emp.\ FPR $0.00\%\text{--}0.50\%$ under standard single-pass inversion),
-\texttt{Gaussian Shading}~\cite{yang2024gaussian} ($2\times 2$ bit-block latent, emp.\ FPR $0.00\%\text{--}0.50\%$),
-\texttt{SynthID-Text}~\cite{dathathri2024scalable} ($30$-layer binary tournament, $4$-gram context deduplication, emp.\ FPR $0.00\%\text{--}1.00\%$), and
-\texttt{Unigram-Watermark}~\cite{zhao2024provable} ($\gamma=0.5, \delta=4.5$, using zero-FPR \texttt{seed=202406} after observing $0.00\%\text{--}60.00\%$ seed drift).
-
-\paragraph{Metrics.}
-Visual fidelity is measured via LPIPS~\cite{zhang2018unreasonable}, foreground/background SSIM (\texttt{FG\_SSIM}/\texttt{BG\_SSIM} over top/bottom $30\%$ of \texttt{no\_wm} CFG sensitivity), PSNR, CLIPScore~\cite{radford2021learning}, and distributional \texttt{CLIP-FID}. Text quality is measured via \texttt{CLIP-Text Sim} vs.\ \texttt{no\_wm} and perplexity under frozen \texttt{Qwen2.5-3B-Instruct}. Attribution reports $\text{TPR}@1\%\text{FPR}$, splicing reports AUROC, and adversarial results include $B=2000$ bootstrap $95\%$ confidence intervals.
+\paragraph{Calibration and Metrics.}
+All methods operate at \v{S}id\'{a}k threshold $\tau = 2.7119$ (target $\text{FPR} \le 1\%$): \texttt{Tree-Ring} ($r=9$ FFT ring, radial scaling $1/1.25$, single-pass inversion, emp.\ FPR $0.00\%\text{--}0.50\%$), \texttt{Gaussian Shading} ($2\times 2$ block, emp.\ FPR $0.00\%\text{--}0.50\%$), \texttt{SynthID-Text} ($30$-layer binary tournament, $4$-gram deduplication, emp.\ FPR $0.00\%\text{--}1.00\%$), and \texttt{Unigram-Watermark} (zero-FPR \texttt{seed=202406}). Metrics include LPIPS~\cite{zhang2018unreasonable}, \texttt{FG\_SSIM}/\texttt{BG\_SSIM}, PSNR, CLIPScore~\cite{radford2021learning}, \texttt{CLIP-FID}, \texttt{Qwen3B PPL}, $\text{TPR}@1\%\text{FPR}$, AUROC, $B=2000$ bootstrap $95\%$ CIs, and GPU-hours per $1{,}000$ pairs.

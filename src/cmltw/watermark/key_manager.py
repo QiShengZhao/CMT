@@ -68,6 +68,14 @@ class DualLayerKeyManager:
                 sig |= 1 << i
         return sig
 
+    def compute_text_lsh_bits(self, preceding_text: str) -> np.ndarray:
+        """Compute {-1, +1} float32 SimHash bit vector of shape (lsh_bits,) for preceding text."""
+        sig = self.compute_text_lsh(preceding_text)
+        return np.array(
+            [1.0 if ((sig >> j) & 1) else -1.0 for j in range(self.lsh_bits)],
+            dtype=np.float32,
+        )
+
     @staticmethod
     def lsh_hamming_similarity(sig_a: int, sig_b: int, lsh_bits: int = 32) -> float:
         xor = sig_a ^ sig_b
@@ -86,6 +94,15 @@ class DualLayerKeyManager:
 
     def get_vis_binding_seed(self, lsh_sig: int, cell_idx: int) -> int:
         """Secondary weak-coupling seed modulated by preceding text LSH (never replaces k_vis)."""
-        msg = lsh_sig.to_bytes(8, "big", signed=False) + cell_idx.to_bytes(8, "big", signed=False)
+        sig_u64 = lsh_sig & ((1 << 64) - 1)
+        msg = sig_u64.to_bytes(8, "big", signed=False) + cell_idx.to_bytes(8, "big", signed=False)
         digest = hmac.new(self.k_bind, msg, hashlib.sha256).digest()
         return int.from_bytes(digest[:8], "big")
+
+    def get_vis_bitwise_carrier_seed(self) -> int:
+        """Deterministic base carrier seed for bit-wise orthogonal sub-block binding."""
+        return int.from_bytes(self._derive_subkey(b"cm-ltw:bind:bitwise_carrier")[:8], "big")
+
+    def get_vis_bitwise_perm_seed(self) -> int:
+        """Deterministic permutation seed partitioning binding channels into LSH bit blocks."""
+        return int.from_bytes(self._derive_subkey(b"cm-ltw:bind:bitwise_perm")[:8], "big")

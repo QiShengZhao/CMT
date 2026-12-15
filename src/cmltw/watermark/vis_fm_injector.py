@@ -3,6 +3,37 @@ import torch
 from cmltw.watermark.key_manager import DualLayerKeyManager
 
 
+def build_bitwise_bind_pattern(
+    c_bind: int,
+    h: int,
+    w: int,
+    lsh_sig: int,
+    lsh_bits: int,
+    key_manager: DualLayerKeyManager,
+    device: torch.device,
+) -> torch.Tensor:
+    """Build bit-wise orthogonal sub-block binding pattern in {-1,+1}*N(0,1).
+
+    Partitions the c_bind * h * w binding elements into `lsh_bits` equal-sized
+    keyed-permuted subsets, flipping the sign of subset j according to bit j
+    of `lsh_sig`. Flipping d bits preserves correlation ~(1 - 2d/lsh_bits) instead
+    of collapsing to 0 under HMAC avalanche.
+    """
+    n_elem = int(c_bind) * int(h) * int(w)
+    g_car = torch.Generator(device="cpu").manual_seed(key_manager.get_vis_bitwise_carrier_seed() & ((1 << 63) - 1))
+    g_perm = torch.Generator(device="cpu").manual_seed(key_manager.get_vis_bitwise_perm_seed() & ((1 << 63) - 1))
+    base_pat = torch.randn((n_elem,), generator=g_car, dtype=torch.float32)
+    perm = torch.randperm(n_elem, generator=g_perm)
+    signs = torch.tensor(
+        [1.0 if ((lsh_sig >> j) & 1) else -1.0 for j in range(lsh_bits)],
+        dtype=torch.float32,
+    )
+    bit_assign = torch.arange(n_elem, dtype=torch.long) % int(lsh_bits)
+    pat = torch.empty_like(base_pat)
+    pat[perm] = base_pat[perm] * signs[bit_assign]
+    return pat.view(1, c_bind, h, w).to(device)
+
+
 class VisualFMInjector:
     """Track B (AR + Flow Matching): spatially masked modulation on initial noise / velocity."""
 
@@ -14,6 +45,7 @@ class VisualFMInjector:
         orthogonal_channels: bool = False,
         bind_channel_frac: float = 0.375,
         tile_size: int | None = None,
+        bitwise_bind: bool = False,
     ) -> None:
         self.key_manager = key_manager
         self.gamma_vis = gamma_vis
@@ -21,6 +53,7 @@ class VisualFMInjector:
         self.orthogonal_channels = orthogonal_channels
         self.bind_channel_frac = bind_channel_frac
         self.tile_size = tile_size
+        self.bitwise_bind = bitwise_bind
 
     def _sample_pattern(
         self,
@@ -56,7 +89,12 @@ class VisualFMInjector:
             c_bind = max(1, min(c - 1, int(round(c * self.bind_channel_frac))))
             c_base = c - c_bind
             pat_base = self._sample_pattern(c_base, h, w, g_base)
-            pat_bind = self._sample_pattern(c_bind, h, w, g_bind)
+            if self.bitwise_bind:
+                pat_bind = build_bitwise_bind_pattern(
+                    c_bind, h, w, lsh_sig, self.key_manager.lsh_bits, self.key_manager, torch.device("cpu")
+                )
+            else:
+                pat_bind = self._sample_pattern(c_bind, h, w, g_bind)
             pattern = torch.cat([pat_base, pat_bind], dim=1).to(device=device, dtype=dtype)
         else:
             pat_base = self._sample_pattern(c, h, w, g_base).to(device=device, dtype=dtype)

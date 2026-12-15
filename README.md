@@ -64,6 +64,12 @@ At iso-gain (`1.000`), `funi_plus_adap_l1f70` outperforms `baseline_kgw_fixed` a
 **Targeted Adaptive Background Attacks (`Show-o2-1.5B`, $N=200$, `B=2000` 95% Bootstrap CI; [JSON](docs/results/unified_v3_200_adaptive_bg_attack_summary.json)):**
 Against an adversary who specifically blurs and noises the bottom 60% low-sensitivity background while leaving the high-sensitivity foreground intact (`no_wm` oracle `FG_SSIM=0.9852`, `BG_SSIM=0.1392`), `funi_plus_adap_l1f70` sustains **`100.0%`** (`[1.000, 1.000]`) `image_only` & `joint rew1` TPR at `0.00%` empirical FPR and **`0.9999–1.0000`** `Splice AUROC` (vs `98.5%` / `0.9982` for `funi_plus_fixed`), showing the `p_v >= 0.70` foreground floor prevents background-only watermark removal even though mean $Z_v$ drops slightly (`9.97` vs `11.11` under white-box oracle).
 
+**Mechanism Decoupling, Bitwise Anti-Splicing & Efficiency (`Show-o2-1.5B`, E1–E4 & Stage A):**
+- **Equal-Length & 50-Seed FPR Controls (`N=600`, $V=151{,}669$; [JSON](docs/results/stage_a_diagnostics_summary.json))**: Under matched length caps (`L=64/128/192`), `funi_d45` retains `3.1×–3.9×` higher `rew1` TPR than `kgw_ltw` (`16.3%/29.3%/40.7%` vs `4.2%/9.5%/11.0%`), while `Freq-Unigram` shrinks 50-seed clean FPR from `9.14% ± 11.86%` (max `46.83%`) to `2.06% ± 1.49%` (`1.10% ± 0.79%` under `rew1`).
+- **E1 Mechanism Decoupling (`N=200`, 6 Arms; [JSON](docs/results/e1_decoupling_200_summary.json))**: Scalar variance-adaptive gain (`Gain-Only`: `LPIPS=0.0972`, `FG_SSIM=0.8488`, `crop75=100%`, `crop50=90.5%` joint) drives the primary visual fidelity & ChartQA crop improvement, whereas learned spatial selection raises `FG_SSIM` over random placement (`0.8475` vs `0.8288`) at matched `L1/RMS` (`1.000/1.081`) and `Heuristic-Spatial` attains `FG_SSIM=0.8676`.
+- **E3 Fault-Tolerant Bitwise Binding (`N=200`, 9 Scenarios; [JSON](docs/results/e3_binding_200_summary.json))**: Fixed dual-watermarked splice detector + 64-bit mean-centered CLIP SimHash bit-wise orthogonal sub-block binding (`bitwise_bind=True`, zero fidelity loss `LPIPS=0.1005`) + compression-invariant ratio $\rho_{\text{bind}}$ yields **`1.0000 / 0.9996`** random-swap AUROC (`clean/JPEG50`), **`0.9999 / 0.9787`** hardest same-topic swap AUROC (`cos=0.813`), and **`0.9802 / 0.9544`** on `rew1_vs_rand` without paraphrase avalanche.
+- **E2 Three-Stage Compute & E4 Crop Sync (`RTX 5090 D v2`, `N=100×3`; [E2 JSON](docs/results/e2_cost_benchmark_summary.json), [E4 JSON](docs/results/e4_sync_ablation_200_summary.json))**: Offline MGDA training takes `2.92s` (`0.083 GB` VRAM) + `225.5s` cache extraction (`0.0635 GPU-h` total); online steady-state pair generation adds only **`+0.06%–0.57%`** (`cap128`) / **`+1.92%–2.38%`** (`nat220`) latency and `+4 MB` VRAM (`0.568–0.644 GPU-h/1k` pairs). `Early-Exit Dense` cuts uncropped sync to **`0.48–0.56 ms`** (`7.1×` speedup vs `Dense-15`) while matching full `Dense-15` crop TPR bit-exactly (`3.79–4.47 ms`, `< 0.7%` of `636.0 ms` ODE inversion).
+
 ### 1. Track B: Large-Scale Public Benchmark (`Show-o2-1.5B`, AR + Flow Matching, $N=600$)
 
 Measured across `600` public samples (`300 MS-COCO` natural captions + `300 ChartQA` numeric/chart queries, peak VRAM `16.68 GB`, calibrated `ltw_thresh=0.1232`, `delta_text=3.5`, `gamma_vis=0.25`, `contrast_gamma=1.5`, `invert_steps=15`, `tau_sync=4.0258`, `sidak_threshold=2.7119`; [JSON](docs/results/stage_d2_large600_summary.json)):
@@ -134,18 +140,27 @@ CMT/
 │   ├── STAGE_D1_LARGE200_RESULTS.md    # Stage D1 200-sample public benchmark (ZH)
 │   ├── LARGE_SCALE_BENCHMARK_RESULTS.md# Full 4-stage large-scale benchmark report (ZH)
 │   ├── UNIFIED_V3_200_RESULTS.md       # Leak-free unified N=200 & bottleneck diagnosis (ZH)
-│   └── results/
-│       ├── attack_sweep_dense_grid_eval.json
-│       ├── attack_sweep_l1f70_summary.json
-│       ├── attack_sweep_summary.json
-│       ├── stage_d1_large200_summary.json
-│       ├── stage_d2_large600_summary.json
-│       ├── stage_c3_ablation100_summary.json
-│       ├── stage_t1_chartqa500_pareto_summary.json
-│       ├── stage_t2_joint200_final_joint_summary.json
-│       ├── unified_v3_200_regen_summary.json
-│       ├── unified_v3_200_summary.json
-│       └── unified_v3_600_summary.json
+│   ├── results/
+│   │   ├── attack_sweep_dense_grid_eval.json
+│   │   ├── attack_sweep_l1f70_summary.json
+│   │   ├── attack_sweep_summary.json
+│   │   ├── e1_decoupling_200_summary.json
+│   │   ├── e2_cost_benchmark_summary.json
+│   │   ├── e3_binding_200_summary.json
+│   │   ├── e4_sync_ablation_200_summary.json
+│   │   ├── stage_a_diagnostics_summary.json
+│   │   ├── stage_d1_large200_summary.json
+│   │   ├── stage_d2_large600_summary.json
+│   │   ├── stage_c3_ablation100_summary.json
+│   │   ├── stage_t1_chartqa500_pareto_summary.json
+│   │   ├── stage_t2_joint200_final_joint_summary.json
+│   │   ├── unified_v3_200_adaptive_bg_attack_summary.json
+│   │   ├── unified_v3_200_external_baselines_summary.json
+│   │   ├── unified_v3_200_regen_summary.json
+│   │   ├── unified_v3_200_summary.json
+│   │   ├── unified_v3_200_text_external_baselines_summary.json
+│   │   └── unified_v3_600_summary.json
+├── paper/                              # ICML 2027 LaTeX manuscript & outline
 ├── scripts/
 │   ├── 01_extract_cache.py             # Extract offline feature cache shards
 │   ├── 02_train_selector.py            # Train CrossModalSelector with MGDA

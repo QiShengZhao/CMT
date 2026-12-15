@@ -4,6 +4,7 @@ import torch
 
 from cmltw.watermark.key_manager import DualLayerKeyManager
 from cmltw.watermark.text_injector import _green_mask_from_seed
+from cmltw.watermark.vis_fm_injector import build_bitwise_bind_pattern
 
 
 def compute_text_z_score(
@@ -100,6 +101,7 @@ def compute_visual_fm_z_scores(
     orthogonal_channels: bool = False,
     bind_channel_frac: float = 0.375,
     tile_size: int | None = None,
+    bitwise_bind: bool = False,
 ) -> tuple[float, float]:
     """
     Compute (Z_vis, Z_bind) for Track B Flow Matching / Diffusion via normalized correlation
@@ -128,7 +130,12 @@ def compute_visual_fm_z_scores(
         x_bind = (x_bind - x_bind.mean()) / (x_bind.std() + 1e-8)
 
         pat_base = _build_fm_carrier(c_base, h, w, g_base, x.device, tile_size=tile_size).reshape(-1)
-        pat_bind = _build_fm_carrier(c_bind, h, w, g_bind, x.device, tile_size=tile_size).reshape(-1)
+        if bitwise_bind:
+            pat_bind = build_bitwise_bind_pattern(
+                c_bind, h, w, lsh_sig, key_manager.lsh_bits, key_manager, x.device
+            ).reshape(-1)
+        else:
+            pat_bind = _build_fm_carrier(c_bind, h, w, g_bind, x.device, tile_size=tile_size).reshape(-1)
         z_vis = float((x_base * pat_base).sum().item() / math.sqrt(x_base.numel()))
         z_bind = float((x_bind * pat_bind).sum().item() / math.sqrt(x_bind.numel()))
         return z_vis, z_bind

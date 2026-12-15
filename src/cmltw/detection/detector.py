@@ -38,11 +38,16 @@ class CalibratedMaxStoufferDetector:
         s_final = candidates[best_branch]
         is_watermarked = s_final > self.threshold
 
-        # Splicing flagged when watermark is detected in one modality yet cross-modal binding fails
-        is_spliced = bool(is_watermarked and (z_bind < self.bind_threshold) and (
-            (z_text > self.threshold and z_vis < self.bind_threshold)
-            or (z_vis > self.threshold and z_text < self.bind_threshold)
-        ))
+        # Splicing flagged when attribution succeeds yet cross-modal binding fails
+        # (covers both dual-watermarked swapped pairs and single-modality mismatches).
+        is_spliced = bool(
+            is_watermarked
+            and (z_bind < self.bind_threshold)
+            and (
+                (z_vis > self.threshold)
+                or (z_text > self.threshold and z_vis < self.bind_threshold)
+            )
+        )
 
         return DetectionResult(
             z_text=float(z_text),
