@@ -1,0 +1,295 @@
+{
+  "n_test": 1000,
+  "n_regen": 200,
+  "ext_fidelity": {
+    "tree_ring": {
+      "overall": {
+        "lpips": 0.4836,
+        "lpips_ci95": [
+          0.4774,
+          0.4905
+        ],
+        "fg_ssim": 0.407,
+        "fg_ssim_ci95": [
+          0.401,
+          0.4131
+        ],
+        "bg_ssim": 0.6941,
+        "psnr": 13.41,
+        "clip_score": 28.1212,
+        "clip_fid": 0.0987
+      },
+      "coco_500": {
+        "lpips": 0.5518,
+        "fg_ssim": 0.38
+      },
+      "chartqa_500": {
+        "lpips": 0.4154,
+        "fg_ssim": 0.434
+      }
+    },
+    "gaussian_shading": {
+      "overall": {
+        "lpips": 0.5309,
+        "lpips_ci95": [
+          0.5244,
+          0.5374
+        ],
+        "fg_ssim": 0.3267,
+        "fg_ssim_ci95": [
+          0.32,
+          0.334
+        ],
+        "bg_ssim": 0.6463,
+        "psnr": 12.1,
+        "clip_score": 28.7834,
+        "clip_fid": 0.0432
+      },
+      "coco_500": {
+        "lpips": 0.616,
+        "fg_ssim": 0.2617
+      },
+      "chartqa_500": {
+        "lpips": 0.4458,
+        "fg_ssim": 0.3917
+      }
+    }
+  },
+  "ext_robustness": {
+    "tree_ring": {
+      "null_fpr_clean": 0.005,
+      "null_fpr_crop50": 0.008,
+      "clean": {
+        "mean_z": 26.786,
+        "vis_only_tpr": 1.0,
+        "vis_only_ci95": [
+          1.0,
+          1.0
+        ],
+        "coco_tpr": 1.0,
+        "chartqa_tpr": 1.0
+      },
+      "jpeg15": {
+        "mean_z": 11.681,
+        "vis_only_tpr": 1.0,
+        "vis_only_ci95": [
+          1.0,
+          1.0
+        ],
+        "coco_tpr": 1.0,
+        "chartqa_tpr": 1.0
+      },
+      "crop75": {
+        "mean_z": 1.749,
+        "vis_only_tpr": 0.238,
+        "vis_only_ci95": [
+          0.212,
+          0.265
+        ],
+        "coco_tpr": 0.332,
+        "chartqa_tpr": 0.144
+      },
+      "crop50": {
+        "mean_z": 0.409,
+        "vis_only_tpr": 0.021,
+        "vis_only_ci95": [
+          0.012,
+          0.03
+        ],
+        "coco_tpr": 0.014,
+        "chartqa_tpr": 0.028
+      },
+      "crop30": {
+        "mean_z": 0.19,
+        "vis_only_tpr": 0.011,
+        "vis_only_ci95": [
+          0.005,
+          0.018
+        ],
+        "coco_tpr": 0.01,
+        "chartqa_tpr": 0.012
+      }
+    },
+    "gaussian_shading": {
+      "null_fpr_clean": 0.001,
+      "null_fpr_crop50": 0.002,
+      "clean": {
+        "mean_z": 50.187,
+        "vis_only_tpr": 0.999,
+        "vis_only_ci95": [
+          0.997,
+          1.0
+        ],
+        "coco_tpr": 0.998,
+        "chartqa_tpr": 1.0
+      },
+      "jpeg15": {
+        "mean_z": 18.133,
+        "vis_only_tpr": 0.998,
+        "vis_only_ci95": [
+          0.995,
+          1.0
+        ],
+        "coco_tpr": 0.998,
+        "chartqa_tpr": 0.998
+      },
+      "crop75": {
+        "mean_z": 1.183,
+        "vis_only_tpr": 0.068,
+        "vis_only_ci95": [
+          0.053,
+          0.085
+        ],
+        "coco_tpr": 0.09,
+        "chartqa_tpr": 0.046
+      },
+      "crop50": {
+        "mean_z": 0.316,
+        "vis_only_tpr": 0.007,
+        "vis_only_ci95": [
+          0.002,
+          0.013
+        ],
+        "coco_tpr": 0.006,
+        "chartqa_tpr": 0.008
+      },
+      "crop30": {
+        "mean_z": 0.148,
+        "vis_only_tpr": 0.004,
+        "vis_only_ci95": [
+          0.001,
+          0.008
+        ],
+        "coco_tpr": 0.002,
+        "chartqa_tpr": 0.006
+      }
+    }
+  },
+  "regen_eval": {
+    "regen_t75": {
+      "no_wm": {
+        "lpips_vs_nowm": 0.1176,
+        "mean_zv": -0.322,
+        "vis_only_tpr": 0.0,
+        "vis_only_ci95": [
+          0.0,
+          0.0
+        ],
+        "joint_rew1_tpr": 0.0,
+        "joint_rew1_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "tree_ring": {
+        "lpips_vs_nowm": 0.4884,
+        "mean_zv": 14.451,
+        "vis_only_tpr": 1.0,
+        "vis_only_ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "gaussian_shading": {
+        "lpips_vs_nowm": 0.5269,
+        "mean_zv": 17.756,
+        "vis_only_tpr": 1.0,
+        "vis_only_ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "v4_robust": {
+        "lpips_vs_nowm": 0.1635,
+        "mean_zv": 7.791,
+        "vis_only_tpr": 0.98,
+        "vis_only_ci95": [
+          0.96,
+          0.995
+        ],
+        "joint_rew1_tpr": 0.99,
+        "joint_rew1_ci95": [
+          0.975,
+          1.0
+        ]
+      },
+      "v4_fidelity": {
+        "lpips_vs_nowm": 0.1612,
+        "mean_zv": 7.429,
+        "vis_only_tpr": 0.935,
+        "vis_only_ci95": [
+          0.9,
+          0.965
+        ],
+        "joint_rew1_tpr": 0.985,
+        "joint_rew1_ci95": [
+          0.965,
+          1.0
+        ]
+      }
+    },
+    "regen_t50": {
+      "no_wm": {
+        "lpips_vs_nowm": 0.194,
+        "mean_zv": -0.365,
+        "vis_only_tpr": 0.0,
+        "vis_only_ci95": [
+          0.0,
+          0.0
+        ],
+        "joint_rew1_tpr": 0.0,
+        "joint_rew1_ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "tree_ring": {
+        "lpips_vs_nowm": 0.4921,
+        "mean_zv": 8.171,
+        "vis_only_tpr": 0.96,
+        "vis_only_ci95": [
+          0.93,
+          0.985
+        ]
+      },
+      "gaussian_shading": {
+        "lpips_vs_nowm": 0.5278,
+        "mean_zv": 8.459,
+        "vis_only_tpr": 0.995,
+        "vis_only_ci95": [
+          0.985,
+          1.0
+        ]
+      },
+      "v4_robust": {
+        "lpips_vs_nowm": 0.2187,
+        "mean_zv": 3.254,
+        "vis_only_tpr": 0.585,
+        "vis_only_ci95": [
+          0.52,
+          0.65
+        ],
+        "joint_rew1_tpr": 0.835,
+        "joint_rew1_ci95": [
+          0.78,
+          0.885
+        ]
+      },
+      "v4_fidelity": {
+        "lpips_vs_nowm": 0.2175,
+        "mean_zv": 3.01,
+        "vis_only_tpr": 0.51,
+        "vis_only_ci95": [
+          0.445,
+          0.58
+        ],
+        "joint_rew1_tpr": 0.805,
+        "joint_rew1_ci95": [
+          0.745,
+          0.855
+        ]
+      }
+    }
+  },
+  "elapsed_s": 1550.4
+}

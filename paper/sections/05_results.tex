@@ -1,83 +1,116 @@
 \section{Main Results and Analysis}
 \label{sec:results}
 
-\subsection{Leak-Free Unified Benchmark ($N=600$)}
-\label{sec:res_v3_600}
+\subsection{Held-Out \texttt{Test=1,000} Benchmark and External SOTA}
+\label{sec:res_test1000}
 
-Table~\ref{tab:v3_600} and Figures~\ref{fig:v3_robustness}--\ref{fig:v3_fidelity} compare \texttt{no\_wm}, \texttt{baseline\_kgw\_fixed}, \texttt{funi\_plus\_fixed}, and full CM-LTW (\texttt{funi\_plus\_adap\_l1f70}) across $600$ leak-free samples at iso-energy ($\text{gain}=1.000$).
-CM-LTW improves visual fidelity ($\text{LPIPS}: 0.1029\to 0.1012$; $\text{FG\_SSIM}: 0.8381\to 0.8468$) while outperforming \texttt{baseline\_kgw\_fixed} across all $10$ combined \texttt{rew1+image} attacks ($98.67\%\text{--}100.0\%$ on $7/10$ attacks, $90.17\%$ vs.\ $73.00\%$ on \texttt{crop50}) and reaching $0.9991$ \texttt{Splice J50 AUROC}. Domain-adaptive gain ($0.865$ COCO / $1.134$ ChartQA) lifts ChartQA \texttt{crop75} ($82.0\%\to 98.0\%$) and \texttt{crop50} ($47.0\%\to 84.0\%$) while lowering \texttt{COCO CLIP-FID} ($0.02270\to 0.01988$), at the cost of lower extreme \texttt{crop30} ($65.17\%$ vs.\ $69.83\%$ fixed) and higher \texttt{ChartQA CLIP-FID} ($0.09557$ vs.\ $0.08219$).
+Table~\ref{tab:test1000_main} and Figure~\ref{fig:v4_robustness} compare frozen \texttt{CM-LTW v4-Robust} and \texttt{v4-Fidelity} against \texttt{no\_wm}, fixed-energy \texttt{A\_fixed}, and paired external SOTA baselines (\texttt{Tree-Ring}~\cite{wen2023treerings}, \texttt{Gaussian Shading}~\cite{yang2024gaussian}) across $1{,}000$ unseen test prompts (shared $z_0$ seed) with $B=2000$ bootstrap $95\%$ CIs.
+Both frozen v4 configurations achieve \textbf{non-overlapping $95\%$ CI improvements} over \texttt{A\_fixed} in perceptual fidelity (\texttt{LPIPS}: $0.1238/0.1218$ vs.\ $0.1328$; \texttt{FG\_SSIM}: $0.8354/0.8642$ vs.\ $0.8297$) and dominant attacks (\texttt{Crop75} image-only: $96.1\%/94.2\%$ vs.\ $87.4\%$; \texttt{v4-Robust JPEG15}: $97.1\%$ vs.\ $94.2\%$; \texttt{v4-Robust Crop50}: $75.3\%$ vs.\ $67.3\%$, reaching $90.6\%$ joint after \texttt{Qwen2.5-3B} paraphrasing), while holding \texttt{no\_wm} empirical FPR at $0.0\%\text{--}0.3\%$.
+Meanwhile, lowering COCO natural-image gain ($0.882$ vs.\ ChartQA $1.104$) creates an explicit physical boundary: on extreme \texttt{Crop30} and \texttt{Crop50+JPEG50}, \texttt{v4-Robust}/\texttt{v4-Fidelity} trail \texttt{A\_fixed} in image-only survival ($28.3\%/24.2\%$ vs.\ $36.8\%$; $29.4\%/26.0\%$ vs.\ $35.5\%$).
+
+Against external image SOTA on \texttt{Test=1,000}, CM-LTW reduces LPIPS by $\sim 4\times$ ($0.1218\text{--}0.1238$ vs.\ $0.4836\text{--}0.5309$), more than doubles \texttt{FG\_SSIM} ($0.8354\text{--}0.8642$ vs.\ $0.3267\text{--}0.4070$), cuts \texttt{CLIP-FID} ($0.0219\text{--}0.0236$ vs.\ $0.0432\text{--}0.0987$), and preserves single-pass crop detection (\texttt{Crop75}: $94.2\%\text{--}96.1\%$ vs.\ $6.8\%\text{--}23.8\%$; \texttt{Crop50}: $69.6\%\text{--}75.3\%$ vs.\ $0.7\%\text{--}2.1\%$). Conversely, on $N=200$ half-trajectory Flow-Matching regeneration (\texttt{regen\_t50}), global $z_0$ perturbation gives \texttt{Tree-Ring}/\texttt{Gaussian Shading} higher image-only TPR ($96.0\%\text{--}99.5\%$ at LPIPS $0.49\text{--}0.53$) than mid-trajectory injection ($58.5\%/51.0\%$, recovered to $83.5\%/80.5\%$ via paraphrased text joint detection), whereas at \texttt{regen\_t75} \texttt{v4-Robust} reaches $98.0\%$ image-only / $99.0\%$ joint at $3\times$ lower distortion.
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Leak-free unified benchmark on \texttt{Show-o2-1.5B} ($N=600$: $300$ COCO + $300$ ChartQA, $\tau=2.7119$).} All watermarked systems operate at iso-energy ($\text{gain}=1.000$). \texttt{no\_wm} reports empirical FPR ($0.50\%\text{--}0.67\%$ jointly). Best watermarked values in bold.}
-\label{tab:v3_600}
-\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{Held-out \texttt{Test=1,000} benchmark ($500$ COCO + $500$ ChartQA, $\tau=2.7119$) and $N=200$ Flow-Matching regeneration.} \texttt{A\_fixed} and CM-LTW report Image-Only / Joint-\texttt{rew1} TPR. Empirical \texttt{no\_wm} FPR is $0.0\%\text{--}0.3\%$ (CM-LTW), $0.5\%\text{--}0.8\%$ (\texttt{Tree-Ring}), and $0.1\%\text{--}0.2\%$ (\texttt{Gaussian Shading}).}
+\label{tab:test1000_main}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccccc}
 \toprule
-System ($N=600$) & \texttt{gain} & \texttt{CLIP-Txt}$\uparrow$ & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{Txt rew1/rew2} & \texttt{rew1+JPG15} & \texttt{rew1+Crop75} & \texttt{rew1+Crop50} & \texttt{rew1+Crop30} & \texttt{Splice J50} \\
+System (\texttt{Test=1,000}) & \texttt{L1 / RMS} & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{CLIP-FID}$\downarrow$ & \texttt{JPEG15} & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} & \texttt{AdvWhite} & \texttt{Regen t75 / t50} \\
 \midrule
-\texttt{no\_wm} (Emp.\ FPR) & $1.000$ & $1.0000$ & $0.0000$ & $1.0000$ & $0.33\%/0.50\%$ & $0.50\%$ & $0.67\%$ & $0.67\%$ & $0.67\%$ & $0.4969$ \\
-\texttt{baseline\_kgw\_fixed} & $1.000$ & $\mathbf{0.8067}$ & $0.1029$ & $0.8381$ & $10.83\%/8.67\%$ & $94.67\%$ & $91.00\%$ & $73.00\%$ & $48.33\%$ & $0.9962$ \\
-\texttt{funi\_plus\_fixed} & $1.000$ & $0.7608$ & $0.1032$ & $0.8377$ & $\mathbf{41.67\%/33.17\%}$ & $96.83\%$ & $95.50\%$ & $88.50\%$ & $\mathbf{69.83\%}$ & $0.9954$ \\
-\textbf{\texttt{funi\_plus\_adap\_l1f70}} & $1.000$ & $0.7608$ & $\mathbf{0.1012}$ & $\mathbf{0.8468}$ & $\mathbf{41.67\%/33.17\%}$ & $\mathbf{98.67\%}$ & $\mathbf{99.00\%}$ & $\mathbf{90.17\%}$ & $65.17\%$ & $\mathbf{0.9991}$ \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{fig1_v3_600_joint_robustness.pdf}
-    \caption{\textbf{Joint multimodal attack robustness ($N=600$).} Under combined \texttt{rew1} paraphrasing and visual attacks, \texttt{funi\_plus\_adap\_l1f70} reaches $98.67\%\text{--}100.0\%$ on $7/10$ attacks and $90.17\%$ on \texttt{crop50}.}
-    \label{fig:v3_robustness}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{fig2_v3_600_fidelity_domain.pdf}
-    \caption{\textbf{Domain-adaptive fidelity vs.\ CLIP-FID trade-off ($N=600$).} Lower natural gain ($0.865$) improves \texttt{COCO CLIP-FID} ($0.02270\to 0.01988$) while boosting ChartQA ($1.134$) trades slightly higher \texttt{ChartQA CLIP-FID} ($0.09557$) for strong crop gains.}
-    \label{fig:v3_fidelity}
-\end{figure}
-
-\subsection{External Image Baselines and Regeneration ($N=200$)}
-\label{sec:res_ext_img}
-
-Table~\ref{tab:ext_img} and Figure~\ref{fig:qualitative} compare CM-LTW against paired \texttt{Tree-Ring} and \texttt{Gaussian Shading} ($N=200$, shared $z_0$ seed $2026$). All three methods match at $98\%\text{--}100\%$ on non-crop distortions, while CM-LTW achieves $5.4\times\text{--}5.8\times$ lower LPIPS, $\sim 1.6\times\text{--}2.0\times$ lower \texttt{CLIP-FID}, single-pass crop survival ($99.5\%/89.5\%$ vs.\ $0.5\%\text{--}21.0\%$), and cross-modal splicing ($1.0000$ vs.\ $0.5000$). Conversely, under deep half-trajectory regeneration (\texttt{regen\_t50}), $z_0$ baselines outperform mid-trajectory injection on image-only TPR ($95.5\%\text{--}98.5\%$ vs.\ $62.0\%$, recovered to $83.0\%$ via joint \texttt{rew1}).
-
-\begin{table*}[t]
-\centering
-\caption{\textbf{Paired external image SOTA baselines on \texttt{Show-o2-1.5B} ($N=200$, emp.\ FPR $\le 0.5\%$ at $\tau=2.7119$).} Format for \texttt{funi\_plus\_adap\_l1f70} reports Image-Only / Joint-\texttt{rew1}.}
-\label{tab:ext_img}
-\setlength{\tabcolsep}{4.2pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccc}
-\toprule
-System ($N=200$) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{CLIP-FID}$\downarrow$ & \texttt{Clean/JPG15/Noise} & \texttt{Crop75 / Crop50} & \texttt{Regen t75 / t50} & \texttt{Splice (C / J50)} \\
+\texttt{no\_wm} (Emp.\ FPR) & $0 / 0$ & $0.0000$ & $1.0000$ & $0.0000$ & $0.1\%^* / 0.3\%^*$ & --- & $0.0\% / 0.3\%$ & --- & $0.0\% / 0.2\%$ & $0\% / 0\%$ \\
+\texttt{Tree-Ring} (NeurIPS'23) & $z_0$ & $0.4836$ & $0.4070$ & $0.0987$ & $\mathbf{100\%}$ / --- & $23.8\%$ / --- & $2.1\%$ / --- & $1.1\%$ / --- & --- & $\mathbf{100\%}$ / $96.0\%$ \\
+\texttt{Gaussian Shading} (CVPR'24) & $z_0$ & $0.5309$ & $0.3267$ & $0.0432$ & $99.8\%$ / --- & $6.8\%$ / --- & $0.7\%$ / --- & $0.4\%$ / --- & --- & $\mathbf{100\% / 99.5\%}$ \\
 \midrule
-\texttt{tree\_ring} (NeurIPS'23) & $0.5439$ & $0.4365$ & $0.16532$ & $100\%/99.5\%/99.5\%$ & $20.0\% / 1.5\%$ & $100\% / 95.5\%$ & $0.5000 / 0.5000$ \\
-\texttt{gaussian\_shading} (CVPR'24) & $0.5848$ & $0.3429$ & $0.13317$ & $100\%/99.5\%/100\%$ & $7.5\% / 0.5\%$ & $\mathbf{100\% / 98.5\%}$ & $0.5000 / 0.5000$ \\
-\textbf{\texttt{funi\_plus\_adap\_l1f70}} & $\mathbf{0.1010}$ & $\mathbf{0.8536}$ & $\mathbf{0.08211}$ & $100\%/98.0\%/99.0\%$ & $\mathbf{99.0\% / 72.5\%}$ & $96.0\% / 62.0\%$ & $\mathbf{1.0000 / 1.0000}$ \\
-\quad (\emph{with Joint \texttt{rew1} text}) & --- & --- & --- & ($100\%/100\%/99.5\%$) & ($\mathbf{99.5\% / 89.5\%}$) & ($98.0\% / 83.0\%$) & --- \\
+\texttt{A\_fixed} & $1.000 / 1.000$ & $0.1328$ & $0.8297$ & $0.0225$ & $94.2\% / 98.3\%$ & $87.4\% / 95.3\%$ & $67.3\% / 86.8\%$ & $\mathbf{36.8\% / 69.0\%}$ & $99.7\% / 99.9\%$ & --- \\
+\textbf{\texttt{CM-LTW v4-Robust}} & $0.993 / 0.993$ & $0.1238$ & $0.8354$ & $0.0236$ & $97.1\% / \mathbf{99.2\%}$ & $\mathbf{96.1\% / 98.9\%}$ & $\mathbf{75.3\% / 90.6\%}$ & $28.3\% / 63.6\%$ & $\mathbf{99.9\% / 99.9\%}$ & $98.0\% / 99.0\%$ ($58.5\% / 83.5\%$) \\
+\textbf{\texttt{CM-LTW v4-Fidelity}} & $0.993 / 1.007$ & $\mathbf{0.1218}$ & $\mathbf{0.8642}$ & $\mathbf{0.0219}$ & $94.6\% / 97.9\%$ & $94.2\% / 97.8\%$ & $69.6\% / 87.4\%$ & $24.2\% / 61.3\%$ & $\mathbf{99.9\% / 99.9\%}$ & $93.5\% / 98.5\%$ ($51.0\% / 80.5\%$) \\
 \bottomrule
+\multicolumn{11}{l}{\footnotesize $^*$Reported under \texttt{jpeg50} null baseline for \texttt{no\_wm}; \texttt{Regen t75/t50} ($N=200$) lists \texttt{t75} on top of (\texttt{t50}) for CM-LTW (Img / Joint \texttt{rew1}).}
 \end{tabular}}
 \end{table*}
 
 \begin{figure*}[t]
     \centering
+    \includegraphics[width=\textwidth]{fig1_v4_test1000_robustness.pdf}
+    \caption{\textbf{Held-out \texttt{Test=1,000} robustness and $N=200$ Flow-Matching regeneration.} Across \texttt{JPEG15}, \texttt{Crop75}, \texttt{Crop50}, and white-box \texttt{AdvWhite}, CM-LTW v4 achieves top robustness at $\sim 4\times$ lower LPIPS than $z_0$ baselines, while transparently trailing $z_0$ on deep half-trajectory regeneration (\texttt{t=0.50}) in single-modality vision.}
+    \label{fig:v4_robustness}
+\end{figure*}
+
+\begin{figure*}[t]
+    \centering
     \includegraphics[width=\textwidth]{fig5_qualitative_comparison.pdf}
-    \caption{\textbf{Unbiased near-median qualitative comparison on \texttt{Show-o2-1.5B} ($N=200$).} Samples are chosen strictly by near-median LPIPS of CM-LTW per domain ($2$ COCO, $2$ ChartQA). Initial-noise $z_0$ baselines distort layout and chart text ($\text{LPIPS}=0.54\text{--}0.66$), whereas CM-LTW preserves structure ($\text{LPIPS}\approx 0.094\text{--}0.105$) and survives white-box degradation of $60\%$ background area.}
+    \caption{\textbf{Unbiased near-median qualitative comparison on \texttt{Show-o2-1.5B} ($N=200$).} Initial-noise $z_0$ baselines (\texttt{Tree-Ring}, \texttt{Gaussian Shading}) substantially alter image layout and chart text relative to the unwatermarked seed ($\text{LPIPS}=0.54\text{--}0.66$), whereas mid-trajectory CFG-adaptive CM-LTW preserves scene structure ($\text{LPIPS}\approx 0.094\text{--}0.105$) and survives white-box background degradation.}
     \label{fig:qualitative}
 \end{figure*}
 
-\subsection{External Text Baselines, Length \& Seed Controls}
-\label{sec:res_ext_txt}
+\subsection{E5 Quality--Robustness Pareto and E6 Multi-Seed Stability}
+\label{sec:res_pareto_ms}
 
-Table~\ref{tab:ext_txt} compares \texttt{Freq-Unigram} against \texttt{KGW-LTW}, \texttt{SynthID-Text}, and \texttt{Unigram-Watermark}.
-\texttt{SynthID-Text} achieves distortion-free fluency ($\text{PPL}=5.114$) but collapses to $0.5\%/0.0\%$ under \texttt{Qwen2.5-3B} paraphrasing. Across $50$ random seeds on $V=151{,}669$ (Appendix~\ref{app:calibration}), unstratified \texttt{Unigram-Watermark} suffers $9.14\% \pm 11.86\%$ clean FPR (up to $46.83\%$, only $30\%$ of seeds $\le 1\%$), whereas \texttt{Freq-Unigram} shrinks null-mean drift $5.2\times$ ($2.06\% \pm 1.49\%$ clean, $1.10\% \pm 0.79\%$ \texttt{rew1}). Even after choosing a zero-FPR unstratified seed (\texttt{202406}), \texttt{Freq-Unigram} still holds $3.2\times\text{--}60\times$ paraphrase advantage over \texttt{KGW-LTW} and \texttt{SynthID-Text}. Moreover, controlling for \texttt{funi\_d45}'s longer natural length ($219.04$ vs.\ $158.44$ \texttt{kgw\_ltw} tokens at $N=600$) via strict prefix truncation (Table~\ref{tab:equal_len} in Appendix~\ref{app:calibration}) confirms that \texttt{funi\_d45} preserves $3.1\times\text{--}3.9\times$ higher \texttt{rew1} TPR at matched lengths ($L=64$: $16.33\%$ vs.\ $4.17\%$; $L=128$: $29.33\%$ vs.\ $9.50\%$).
+Figure~\ref{fig:v4_pareto} sweeps $\gamma_{\text{vis}} \in \{0.12, 0.18, 0.25, 0.32\}$ ($N=200$, exact numbers in Appendix Table~\ref{tab:e5_pareto_full}). Across all four strengths, both \texttt{v4-Robust} and \texttt{v4-Fidelity} achieve strictly lower LPIPS and higher \texttt{FG\_SSIM} than \texttt{A\_fixed}; at $\gamma=0.32$, \texttt{v4-Robust} reaches $\text{LPIPS}=0.1688$ (vs.\ \texttt{A\_fixed} $0.1794$) with $97.5\%$ image-only / $99.5\%$ joint \texttt{Crop50} TPR (vs.\ $92.0\% / 97.0\%$), whereas at weak regimes ($\gamma \le 0.18$) natural-image down-weighting trades lower single-modality \texttt{Crop50} ($3.5\%\text{--}32.0\%$ vs.\ $15.0\%\text{--}39.0\%$). Both v4 arms dominate external $z_0$ methods by a wide Pareto margin.
+Table~\ref{tab:e6_multiseed} confirms across three independent generation seeds ($N=200 \times 3$) that fidelity, attack survival, and out-of-sample splicing metrics exhibit sub-$2.1\%$ standard deviation while \texttt{no\_wm} null FPR remains $0.00\%\text{--}0.17\%$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig2_v4_pareto_frontier.pdf}
+    \caption{\textbf{E5 Quality--robustness Pareto frontier ($N=200$, $\gamma_{\text{vis}} \in \{0.12, 0.18, 0.25, 0.32\}$).} CM-LTW v4 shifts the Pareto curve toward substantially lower perceptual distortion and stronger foreground preservation relative to both fixed-gain injection and $z_0$ SOTA baselines.}
+    \label{fig:v4_pareto}
+\end{figure*}
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Paired external text baselines ($N=200$, $\tau=2.7119$).}}
+\caption{\textbf{E6 Multi-seed stability across $3$ image generation seeds ($N=200 \times 3$, mean $\pm$ std).}}
+\label{tab:e6_multiseed}
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+System & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{JPG15} (Joint) & \texttt{Crop50} (Joint) & E3 \texttt{Rew1-Hard} AUROC \\
+\midrule
+\texttt{no\_wm} (FPR) & $0.0000$ & $1.0000$ & $0.00\% \pm 0.00\%$ & $0.17\% \pm 0.24\%$ & --- \\
+\textbf{\texttt{v4-Robust}} & $0.1236 \pm .0009$ & $0.8330 \pm .0017$ & $99.17\% \pm 0.24\%$ & $87.83\% \pm 0.62\%$ & $0.9551 \pm .0019$ \\
+\textbf{\texttt{v4-Fidelity}} & $\mathbf{0.1218 \pm .0013}$ & $\mathbf{0.8619 \pm .0013}$ & $98.67\% \pm 0.62\%$ & $85.17\% \pm 2.09\%$ & $\mathbf{0.9562 \pm .0005}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Out-of-Sample Binding (\texttt{Test=1,000}) and $N=5{,}000$ Text FPR}
+\label{sec:res_binding}
+
+Table~\ref{tab:e3_test1000} and Figure~\ref{fig:v4_e3_fpr}(a) report out-of-sample cross-modal binding for frozen \texttt{v4-Robust} using frozen \texttt{Val=500} thresholds $(\tau_{\text{spliced}}=0.2730, \tau_{\text{intact}}=0.5000)$ (\texttt{v4-Fidelity} behaves nearly identically: \texttt{clean} \texttt{orig\_vs\_hard} $0.9994$, \texttt{rew1\_vs\_hard} $0.9431$, \texttt{num\_tampered} $0.9588$). Replacing $77$-token CLIP SimHash with $4.77\text{M}$ \texttt{ContrastiveBitBinder} over frozen \texttt{Show-o2} LLM hidden states ($384$ tokens) raises held-out \texttt{rew1\_vs\_hard} AUROC to $0.9424$ (\texttt{clean}) / $0.8996$ (\texttt{JPEG50}) and separates $n=346$ single-digit factual edits (\texttt{num\_tampered}) at $0.9629$ (\texttt{clean}) / $0.9124$ (\texttt{JPEG50}). Under the single unified three-state detector, intact original pairs achieve $100\%$ (\texttt{clean}) / $98.8\%$ (\texttt{JPEG50}), paraphrased pairs incur only $2.0\%$ / $4.9\%$ false splice, and unwatermarked pairs are $99.7\%$ / $99.6\%$ unattributed. Notice that when both heavy paraphrasing and \texttt{JPEG50} occur simultaneously against hard same-topic swaps, $1\%$-FAR recall drops to $25.8\%$ ($43.5\%$ clean), highlighting remaining semantic closeness boundaries.
+
+Figure~\ref{fig:v4_e3_fpr}(b) and Table~\ref{tab:ext_txt} verify text watermarking: on the disjoint $N=5{,}000$ null corpus ($\text{mean}=149.29$ tokens), unstratified \texttt{Unigram} swings from $0\%$ to $82.10\%$ FPR across $50$ random keys ($6.75\% \pm 14.81\%$), whereas \texttt{Freq-Unigram} shrinks mean FPR $6.6\times$ to $1.02\% \pm 0.65\%$ ($\max 2.58\%$). Evaluated strictly out-of-sample, the frozen validation seed (\texttt{20260417}) achieves $0.14\%$ FPR at $\tau=2.7119$ ($0.20\%/0.12\%/0.16\%$ at $L=64/128/192$) and $0.02\%$ ($1/5000$) at $\tau=3.0902$, while outperforming \texttt{KGW-LTW} and \texttt{SynthID-Text} $3.2\times\text{--}60\times$ on paraphrasing ($N=200$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Out-of-sample E3 binding on \texttt{Test=1,000} (\texttt{v4-Robust}, frozen Val thresholds $0.2730/0.5000$).}}
+\label{tab:e3_test1000}
+\setlength{\tabcolsep}{2.7pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Scenario / Integrity ($N=1{,}000$) & \texttt{Clean} ($Z_v/Z_b/\rho$) & \texttt{JPEG50} ($Z_v/Z_b/\rho$) & Tri-State \texttt{C} (I/U/S) & Tri-State \texttt{J50} (I/U/S) \\
+\midrule
+\texttt{intact\_orig} & $28.22/22.28/1.022$ & $13.43/10.20/0.990$ & $\mathbf{100.0}/0.0/0.0\%$ & $\mathbf{98.8}/1.0/0.2\%$ \\
+\texttt{paraphrase\_rew1} & $28.22/14.73/0.676$ & $13.43/6.72/0.650$ & $86.1/11.9/\mathbf{2.0\%}$ & $75.0/19.8/4.9\%$ \\
+\texttt{dual\_wm\_rand\_swap} & $28.22/0.48/0.023$ & $13.43/0.20/0.023$ & $0.4/5.6/\mathbf{94.0\%}$ & $1.7/8.6/\mathbf{89.7\%}$ \\
+\texttt{hard\_same\_topic} & $28.22/5.15/0.236$ & $13.43/2.35/0.225$ & $11.1/32.3/56.6\%$ & $12.8/28.7/58.5\%$ \\
+\texttt{human\_img\_swap} & $-0.38/-0.01/-9.34$ & $-0.38/-0.01/-10.31$ & $0.0/2.2/\mathbf{97.7\%}$ & $0.0/1.7/\mathbf{98.2\%}$ \\
+\texttt{num\_tampered} ($n=346$) & $23.17/5.62/0.315$ & $8.43/2.07/0.338$ & $30.6/11.0/58.4\%$ & $32.7/15.3/52.0\%$ \\
+\midrule
+\multicolumn{2}{l}{\textbf{Separation via $\rho_{\text{bind}}$ (AUROC / TPR@1\%FAR):}} & \texttt{Clean} & \texttt{JPEG50} & \\
+\multicolumn{2}{l}{\quad \texttt{orig\_vs\_rand} / \texttt{orig\_vs\_hard}} & $1.0000\, (100\%) / 0.9996\, (99.8\%)$ & $0.9989\, (98.4\%) / 0.9897\, (89.7\%)$ & \\
+\multicolumn{2}{l}{\quad \texttt{rew1\_vs\_rand} / \texttt{rew1\_vs\_hard}} & $0.9944\, (85.1\%) / 0.9424\, (43.5\%)$ & $0.9737\, (60.1\%) / 0.8996\, (25.8\%)$ & \\
+\multicolumn{2}{l}{\quad \texttt{orig\_vs\_num\_tampered}} & $0.9629\, (86.4\%)$ & $0.9124\, (66.8\%)$ & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Paired external text baselines ($N=200$ pilot, $\tau=2.7119$).}}
 \label{tab:ext_txt}
 \setlength{\tabcolsep}{3.0pt}
 \resizebox{\columnwidth}{!}{%
@@ -91,136 +124,77 @@ Text System & \texttt{CLIP-Txt}$\uparrow$ & \texttt{PPL}$\downarrow$ & \texttt{C
 \texttt{unigram\_orig}$^\dagger$ & $0.7961$ & $8.145$ & $\mathbf{100\%}$ & $\mathbf{47.5\%}$ & $\mathbf{52.5\%}$ & $\mathbf{100\%}$ \\
 \texttt{funi\_d45} (Ours) & $0.7857$ & $11.008$ & $\mathbf{100\%}$ & $30.0\%$ & $30.0\%$ & $\mathbf{100\%}$ \\
 \bottomrule
-\multicolumn{7}{l}{\footnotesize $^\dagger$Selected zero-FPR \texttt{seed=202406}; $50$ random seeds show $0.00\%\text{--}46.83\%$ clean FPR.}
+\multicolumn{7}{l}{\footnotesize $^\dagger$Cherry-picked zero-FPR \texttt{seed=202406}; $50$ random seeds reach $82.10\%$ max FPR on $N=5{,}000$.}
 \end{tabular}}
 \end{table}
 
-\subsection{E1: Adaptive Mechanism Decoupling Ablation ($N=200$)}
-\label{sec:res_decoupling}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig3_v4_e3_binding_and_fpr5000.pdf}
+    \caption{\textbf{Out-of-sample cross-modal binding (\texttt{Test=1,000}) and $N=5{,}000$ null text FPR.} Frozen \texttt{Val=500} thresholds triage random swaps, human swaps, and digit tampering cleanly while keeping paraphrase false splice at $2.0\%$, and frequency stratification prevents extreme null-FPR outliers.}
+    \label{fig:v4_e3_fpr}
+\end{figure*}
 
-\begin{table*}[t]
-\centering
-\caption{\textbf{E1 Six-arm mechanism decoupling on $N=200$ paired samples.} Format reports Image-Only / Joint-\texttt{rew1} TPR ($\tau=2.7119$).}
-\label{tab:e1_decoupling}
-\setlength{\tabcolsep}{3.8pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
-\toprule
-Arm ($N=200$) & \texttt{L1 / RMS} (\texttt{gain}) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{BG\_SSIM}$\uparrow$ & \texttt{CLIP-FID}$\downarrow$ & \texttt{JPEG15} & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} \\
-\midrule
-A. \texttt{Fixed} & $1.000 / \text{---}$ ($1.000$) & $0.1040$ & $0.8415$ & $0.9144$ & $\mathbf{0.07430}$ & $92.5\% / 97.0\%$ & $87.5\% / 93.0\%$ & $64.5\% / 84.0\%$ & $37.5\% / 62.0\%$ \\
-B. \texttt{Spatial-Only} & $1.000 / 1.081$ ($1.000$) & $0.1091$ & $0.8475$ & $0.8960$ & $0.07892$ & $93.5\% / 97.0\%$ & $86.0\% / 94.0\%$ & $65.0\% / 80.5\%$ & $36.0\% / 61.0\%$ \\
-\textbf{C. \texttt{Gain-Only}} & $1.001 / 1.001$ ($1.001$) & $\mathbf{0.0972}$ & $0.8488$ & $\mathbf{0.9270}$ & $0.07717$ & $97.5\% / 99.0\%$ & $98.5\% / \mathbf{100\%}$ & $\mathbf{75.0\% / 90.5\%}$ & $27.0\% / 55.0\%$ \\
-D. \texttt{Full CM-LTW} & $1.001 / \text{---}$ ($1.001$) & $0.1010$ & $0.8536$ & $0.9115$ & $0.08211$ & $\mathbf{98.0\% / 100\%}$ & $\mathbf{99.0\%} / 99.5\%$ & $72.5\% / 89.5\%$ & $25.0\% / 54.5\%$ \\
-E. \texttt{Random-Spatial} & $1.000 / 1.081$ ($1.000$) & $0.1150$ & $0.8288$ & $0.9069$ & $0.07973$ & $92.0\% / 95.5\%$ & $91.0\% / 96.5\%$ & $67.5\% / 85.5\%$ & $\mathbf{42.0\% / 65.0\%}$ \\
-F. \texttt{Heuristic-Spatial} & $1.000 / 1.045$ ($1.000$) & $0.1004$ & $\mathbf{0.8676}$ & $0.8953$ & $0.07655$ & $90.5\% / 97.0\%$ & $82.0\% / 91.5\%$ & $61.5\% / 81.5\%$ & $36.0\% / 61.5\%$ \\
-\bottomrule
-\end{tabular}}
-\end{table*}
+\subsection{\texttt{Val=500} Capacity Allocation and E1 Mechanism Decoupling}
+\label{sec:res_val500}
 
-Table~\ref{tab:e1_decoupling} and our $N=100$ ablation (Figure~\ref{fig:ablation_janus}(a)) isolate where each visual improvement originates:
-(1)~\textbf{Variance-adaptive scalar gain dominates:} Removing the neural spatial mask altogether (\texttt{C. Gain-Only}, $g \in \{0.848, 1.154\}$ for COCO/ChartQA) achieves the best overall \texttt{LPIPS} ($0.0972$), \texttt{BG\_SSIM} ($0.9270$), and matches or beats \texttt{Full CM-LTW} across crops ($100.0\%$ \texttt{crop75}, $90.5\%$ \texttt{crop50}, net $+14$ and $+13$ ChartQA wins over \texttt{A. Fixed}).
-(2)~\textbf{Learned spatial placement genuinely protects foregrounds:} At strictly matched L1 ($1.000$) and RMS ($1.081$) energy against \texttt{E. Random-Spatial}, \texttt{B. Spatial-Only} raises \texttt{FG\_SSIM} ($0.8475$ vs.\ $0.8288$; COCO $+0.0271$) and lowers LPIPS ($0.1091$ vs.\ $0.1150$). However, L1 peaking inflates RMS amplitude ($1.081$), causing uniform or heuristic maps (\texttt{F. Heuristic-Spatial}: highest $\text{FG\_SSIM}=0.8676$, $\text{LPIPS}=0.1004$) to outperform L1-peaked spatial weighting on global distortion and crop stability.
-
-\subsection{E3: Fault-Tolerant Cross-Modal Binding ($N=200$)}
-\label{sec:res_binding}
+Table~\ref{tab:val500_cap} and Figure~\ref{fig:v4_ablation_janus}(a) compare zero-training visual allocators against our $4.49\text{M}$-parameter neural \texttt{LatentAwareAllocator} on \texttt{Val=500}. Even with $208\times$ more parameters than the legacy proxy selector ($21{,}570\to 4.49\text{M}$) and differentiable VAE/LPIPS training over $1{,}600$ latents, the learned spatial map inflates RMS amplitude ($1.097$) and drops \texttt{Crop50} survival to $45.8\%$ at $\text{LPIPS}=0.1387$, trailing both \texttt{v4-Robust} ($\text{LPIPS}=0.1258$, \texttt{Crop50}=$78.4\%$) and \texttt{v4-Fidelity} ($\text{LPIPS}=0.1239$, \texttt{FG\_SSIM}=$0.8659$). Together with our $6$-arm E1 decoupling results (Appendix Table~\ref{tab:e1_decoupling}), this proves that visual fidelity and crop robustness in Flow Matching stem primarily from closed-form variance scaling and heuristic foreground shaping, motivating our decision to place trainable capacity into cross-modal semantic binding instead.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{E3 Nine-scenario bitwise CLIP SimHash binding ($N=200$).} \texttt{no\_wm} empirical attribution/splice rates are $1.0\%/1.0\%$ (\texttt{clean}) and $0.0\%/0.0\%$ (\texttt{jpeg50}).}
-\label{tab:e3_binding}
-\setlength{\tabcolsep}{2.8pt}
+\caption{\textbf{\texttt{Val=500} visual capacity allocation ablation ($\tau=2.7119$).}}
+\label{tab:val500_cap}
+\setlength{\tabcolsep}{2.9pt}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-Scenario / Integrity Test & \texttt{clean} ($Z_v / Z_b / \rho$) & \texttt{jpeg50} ($Z_v / Z_b / \rho$) & Tri-State (Int / Unc / Spl, \texttt{C}) \\
-\midrule
-1. \texttt{intact\_orig} ($A+A$) & $28.01 / 22.26 / 1.028$ & $12.90 / 9.63 / 0.962$ & $\mathbf{100.0\%} / 0.0\% / 0.0\%$ \\
-2. \texttt{paraphrase\_rew1} ($A'+A$) & $28.01 / 12.93 / 0.597$ & $12.90 / 5.68 / 0.574$ & $33.0\% / 63.0\% / 4.0\%$ \\
-3. \texttt{paraphrase\_rew2} ($A''+A$) & $28.01 / 12.43 / 0.570$ & $12.90 / 5.52 / 0.543$ & --- \\
-4. \texttt{dual\_wm\_rand\_swap} & $28.01 / 1.70 / 0.080$ & $12.90 / 0.78 / 0.089$ & $0.5\% / 8.0\% / \mathbf{91.5\%}$ \\
-5. \texttt{hard\_same\_topic} & $28.01 / 8.54 / 0.397$ & $12.90 / 3.86 / 0.386$ & $7.5\% / 51.0\% / 41.5\%$ \\
-6. \texttt{human\_text\_swap} & $28.01 / 8.04 / 0.361$ & $12.90 / 3.69 / 0.347$ & $7.5\% / 46.5\% / 46.0\%$ \\
-8. \texttt{num\_tampered} ($n=80$) & $24.29 / 16.91 / 0.899$ & $8.20 / 5.15 / 0.823$ & --- \\
-\midrule
-\multicolumn{2}{l}{\textbf{Pair Integrity via $\rho_{\text{bind}}$ (AUROC / TPR@1\%FAR / F1):}} & \texttt{clean} & \texttt{jpeg50} \\
-\multicolumn{2}{l}{\quad \texttt{orig\_vs\_rand} (cos $=0.5892$)} & $1.0000 / 100\% / 0.995$ & $0.9996 / 99.0\% / 0.990$ \\
-\multicolumn{2}{l}{\quad \texttt{orig\_vs\_hard} (cos $=0.8133$)} & $0.9999 / 99.5\% / 0.993$ & $0.9787 / 90.5\% / 0.945$ \\
-\multicolumn{2}{l}{\quad \texttt{rew1\_vs\_rand}} & $0.9802 / 69.5\% / 0.815$ & $0.9544 / 50.5\% / 0.667$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-Replacing monolithic HMAC hashing with $64$-bit bit-wise centered CLIP SimHash binding keeps visual fidelity unchanged ($\text{LPIPS}=0.1005$, $\text{FG\_SSIM}=0.8559$) while eliminating paraphrase collapse ($Z_b = 12.93 / 5.68$ under \texttt{rew1} for \texttt{clean}/\texttt{jpeg50}). Moreover, $\rho_{\text{bind}}$ remains nearly JPEG-invariant ($1.028\to 0.962$ intact; $0.597\to 0.574$ \texttt{rew1}; $0.080\to 0.089$ random swap), yielding $0.9996\text{--}1.0000$ AUROC on random dual-watermarked swaps and $0.9787\text{--}0.9999$ AUROC on hardest same-domain swaps. Meanwhile, single-modality swaps (\texttt{human\_img\_swap}) maintain $84.0\%\text{--}89.5\%$ fixed-rule splicing recall at $100\%$ attribution.
-
-\subsection{E2 \& E4: Three-Stage Compute Cost and Crop Sync}
-\label{sec:res_cost}
-
-\begin{table*}[t]
-\centering
-\caption{\textbf{E2 Three-stage compute benchmark on RTX~5090~D~v2 ($N=100\times 3$ rounds, \texttt{bfloat16}).} Image generation overhead uses steady-state \texttt{no\_wm} median ($1668.6\text{ ms}$) to avoid round-1 VAE warmup bias; detection includes $636.0\text{ ms}$ $15$-step ODE inversion.}
-\label{tab:e2_cost}
-\setlength{\tabcolsep}{3.6pt}
-\resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-System & Train Params / State & Offline Train (h) & Pair \texttt{cap128} (ms / OH) & Pair \texttt{nat220} (ms / OH) & Gen GPU-h/1k (\texttt{128}/\texttt{nat}) & VRAM (GB) & Detect (ms / GPU-h/1k) \\
+Allocator (\texttt{Val=500}) & Vis Params & \texttt{L1 / RMS} & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{JPG15} (V) & \texttt{Crop75} (V) & \texttt{Crop50} (V/J) \\
 \midrule
-\texttt{No Watermark} & $0$ & $0$ & $2039.5$ ($0.00\%$) & $2263.4$ ($0.00\%$) & $0.5665 / 0.6287$ & $16.105$ & --- \\
-\texttt{Tree-Ring} & $0$ & $0$ & $2033.5$ ($\sim 0\%$) & $2257.4$ ($\sim 0\%$) & $0.5664 / 0.6286$ & $16.105$ & $639.1$ ($0.1775$) \\
-\texttt{Gaussian Shading} & $0$ & $0$ & $2035.8$ ($\sim 0\%$) & $2259.7$ ($\sim 0\%$) & $0.5676 / 0.6298$ & $16.105$ & $636.7$ ($0.1769$) \\
-\texttt{KGW + Fixed} & $0$ & $0$ & $2308.3$ ($+13.2\%$) & $2671.1$ ($+18.0\%$) & $0.6425 / 0.7433$ & $16.109$ & $749.1$ ($0.2081$) \\
-\texttt{Freq-Unigram + Fixed} & $0$ train + $19\text{ KB}$ & $0$ ($1.4\text{ s}$ CPU) & $2041.8$ ($+0.11\%$) & $2308.0$ ($+1.97\%$) & $0.5685 / 0.6424$ & $16.109$ & $636.8$ ($0.1769$) \\
-\textbf{\texttt{CM-LTW (Gain-Only)}} & $0$ train + $1$ sc.\ + $19\text{ KB}$ & $0$ & $2043.7$ ($+0.21\%$) & $2309.9$ ($+2.05\%$) & $0.5697 / 0.6437$ & $16.109$ & $636.8$ ($0.1769$) \\
-\textbf{\texttt{CM-LTW (Full)}} & $21{,}570$ sel.\ + $19\text{ KB}$ & $0.0635$ ($228.5\text{ s}$) & $2040.7$ ($+0.06\%$) & $2306.9$ ($+1.92\%$) & $0.5684 / 0.6424$ & $16.109$ & $636.8$ ($0.1769$) \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-Table~\ref{tab:e2_cost} demonstrates that CM-LTW adds $<2.4\%$ online pair-generation overhead even including natural length differences (and $<0.6\%$ at fixed length, $+4\text{ MB}$ VRAM; using mean \texttt{no\_wm} vs.\ steady-state median differs by $<0.4\%$). Offline MGDA training takes $2.92\text{ s}$ ($0.083\text{ GB}$ VRAM) after one-time $225.5\text{ s}$ shard extraction. Post-hoc detection is dominated by $636.0\text{ ms}$ $15$-step ODE inversion ($15.17\text{ GB}$ VRAM, shared by all latent methods), whereas our \texttt{Early-Exit Dense} synchronization (Table~\ref{tab:e4_sync} in Appendix~\ref{app:calibration}) takes $0.48\text{--}0.56\text{ ms}$ on uncropped images ($7.1\times$ faster than $15$-scale search) and $3.79\text{--}4.59\text{ ms}$ worst-case on crops with zero crop-TPR loss.
-
-\subsection{Adaptive Background Attacks and Cross-Architecture Discrete VQ}
-\label{sec:res_adv_janus}
-
-\begin{table}[t]
-\centering
-\caption{\textbf{Targeted adaptive background attacks ($N=200$, $B=2000$ bootstrap $95\%$ CI).} \texttt{adv\_white\_bg} degrades bottom $60\%$ of exact CFG sensitivity while preserving $98.52\%$ of \texttt{no\_wm} foreground SSIM.}
-\label{tab:adv_bg}
-\setlength{\tabcolsep}{2.8pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llcccc}
-\toprule
-Attack & System & \texttt{FG / BG SSIM} & \texttt{Img-Only TPR} & \texttt{Joint rew1} & \texttt{Splice} \\
-\midrule
-\multirow{3}{*}{\texttt{adv\_gray}} & \texttt{no\_wm} & $.639 / .327$ & $0.0\%\, [0,0]$ & $0.0\%\, [0,0]$ & $.5269$ \\
- & \texttt{funi\_fixed} & $.522 / .283$ & $99.5\%\, [.985,1]$ & $99.5\%\, [.985,1]$ & $.9999$ \\
- & \textbf{\texttt{adap\_l1f70}} & $.527 / .282$ & $\mathbf{100\%\, [1,1]}$ & $\mathbf{100\%\, [1,1]}$ & $\mathbf{1.0000}$ \\
-\midrule
-\multirow{3}{*}{\texttt{adv\_white}} & \texttt{no\_wm} & $.985 / .139$ & $0.0\%\, [0,0]$ & $0.0\%\, [0,0]$ & $.5038$ \\
- & \texttt{funi\_fixed} & $.829 / .136$ & $98.5\%\, [.965,1]$ & $99.5\%\, [.985,1]$ & $.9982$ \\
- & \textbf{\texttt{adap\_l1f70}} & $.841 / .136$ & $\mathbf{100\%\, [1,1]}$ & $\mathbf{100\%\, [1,1]}$ & $\mathbf{.9999}$ \\
+\texttt{A\_fixed} & $0$ & $1.000/1.000$ & $0.1353$ & $0.8332$ & $94.6\%$ & $87.2\%$ & $70.0\% / 87.6\%$ \\
+\texttt{v4-Robust} (\texttt{Gain-Only}) & $0$ & $0.996/0.996$ & $0.1258$ & $0.8385$ & $\mathbf{97.6\%}$ & $\mathbf{95.6\%}$ & $\mathbf{78.4\% / 90.6\%}$ \\
+\texttt{v4-Fidelity} (\texttt{Heur+Gain}) & $0$ & $0.996/1.010$ & $\mathbf{0.1239}$ & $\mathbf{0.8659}$ & $95.4\%$ & $94.4\%$ & $70.4\% / 86.6\%$ \\
+\texttt{LatentAwareAllocator} & $4.49\text{M}$ & $0.999/1.097$ & $0.1387$ & $0.8606$ & $90.0\%$ & $77.4\%$ & $45.8\% / 73.2\%$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{figure*}[t]
     \centering
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{fig3_ablation_and_regen.pdf}
-        \caption{Component ablation ($N=100$) and FM regeneration ($N=200$).}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{fig4_janus_cross_arch.pdf}
-        \caption{Zero-shot \texttt{Janus-Pro-7B} transfer (\texttt{ChartQA-500}, \texttt{Joint-200}).}
-    \end{subfigure}
-    \caption{\textbf{Ablations, regeneration, and cross-architecture discrete VQ evaluation.} Continuous Flow-Matching latents (a) support high-fidelity spatial selectivity, whereas discrete VQ quantization on \texttt{Janus-Pro-7B} (b) limits VQ spatial masking.}
-    \label{fig:ablation_janus}
+    \includegraphics[width=\textwidth]{fig4_v4_val500_ablation_and_janus.pdf}
+    \caption{\textbf{\texttt{Val=500} visual capacity ablation and zero-shot \texttt{Janus-Pro-7B} transfer.} (a) Zero-training variance scaling and CFG heuristic outperform the $4.49\text{M}$ neural spatial allocator. (b) On discrete VQ-AR (\texttt{Janus-Pro-7B}), lightweight gating preserves \texttt{ChartQA-500} accuracy ($39.6\% \to 40.2\%$ at $\delta=3.5$), whereas VQ re-encoding limits visual spatial masking.}
+    \label{fig:v4_ablation_janus}
 \end{figure*}
 
-Table~\ref{tab:adv_bg} shows that even when a white-box oracle blurs/noises the bottom $60\%$ CFG background while preserving $98.52\%$ of \texttt{no\_wm} foreground SSIM, CM-LTW sustains $100.0\%$ detection ($[1.000, 1.000]$) and $0.9999$ splice AUROC at $0.00\%$ FPR. On discrete VQ (\texttt{Janus-Pro-7B 4-bit}, Table~\ref{tab:janus} and Figure~\ref{fig:ablation_janus}(b)), zero-shot $1\text{B}\to 7\text{B}$ selector transfer prevents \texttt{static} ChartQA accuracy collapse ($30.6\%\to 17.4\%$) while suppressing numeric gating ($p_{t,\text{num}}=0.138\text{--}0.228$), though VQ re-encoding limits spatial masking ($\text{PSNR}=14.19\text{ dB}$, $-7.0\%$ \texttt{JPG50} TPR vs.\ \texttt{ltw\_entropy\_only}).
+\subsection{Unified Three-Stage Efficiency (E2) and Sync Scaling (E4)}
+\label{sec:res_cost}
+
+Table~\ref{tab:e2_cost} reports steady-state three-stage runtime on RTX~5090~D~v2 discarding $1$ full $N=100$ warmup round identically for every system and explicitly billing \texttt{v4\_pure64} binding ($5.06\text{ ms}$ batched / $20.77\text{ ms}$ streaming). Offline setup totals $44.6\text{ s}$ ($0.0124\text{ GPU-h}$). Online generation overhead is $+0.56\%$ (\texttt{v4-Robust}) and $+1.07\%$ (\texttt{v4-Fidelity}) at matched length (\texttt{cap128}), and $+2.51\%$ / $+2.97\%$ at natural length (\texttt{nat220}; $+3.67\%$ streaming), vs.\ $+10.10\%\text{--}16.77\%$ for \texttt{KGW+Fixed}. Verification takes $662.5\text{ ms/pair}$, dominated by $656.8\text{ ms}$ ODE inversion (`bs=32`, $21.48\text{ GB}$ reserved); \v{S}id\'{a}k-consistent Early-Exit ($Z_{\text{exit}}=4.8124$) cuts clean sync time $8.6\times$ ($0.435\text{ ms}$ vs.\ $3.734\text{ ms}$ \texttt{Dense-15}; Appendix Table~\ref{tab:e4_sync}), accounting for $\sim 0.5\%$ end-to-end savings.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{E2 Unified three-stage compute benchmark on RTX~5090~D~v2 ($N=100 \times 3$ steady-state rounds after $1$ full warmup round, \texttt{bfloat16}).} Image + bind time includes hidden pooling and $4.77\text{M}$ \texttt{v4\_pure64} encoding ($5.06\text{ ms}$ batched / $20.77\text{ ms}$ stream).}
+\label{tab:e2_cost}
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+System & Train Params & Offline Train & \texttt{cap128} Pair (ms / OH) & \texttt{nat220} Pair (ms / OH) & GPU-h/1k (\texttt{128}/\texttt{nat}) & Peak VRAM & Detect (ms / GPU-h/1k) \\
+\midrule
+\texttt{No Watermark} & $0$ & $0$ & $2065.1$ ($0.00\%$) & $2272.1$ ($0.00\%$) & $0.5737 / 0.6311$ & $18.866\text{ GB}$ & --- \\
+\texttt{Tree-Ring} & $0$ & $0$ & $2062.2$ ($-0.14\%$) & $2269.2$ ($-0.13\%$) & $0.5728 / 0.6303$ & $18.866\text{ GB}$ & $659.5$ ($0.1832$) \\
+\texttt{Gaussian Shading} & $0$ & $0$ & $2057.4$ ($-0.37\%$) & $2264.4$ ($-0.34\%$) & $0.5715 / 0.6290$ & $18.866\text{ GB}$ & $657.5$ ($0.1826$) \\
+\texttt{KGW + Fixed} & $0$ & $0$ & $2273.7$ ($+10.10\%$) & $2653.2$ ($+16.77\%$) & $0.6316 / 0.7370$ & $18.866\text{ GB}$ & $789.8$ ($0.2194$) \\
+\textbf{\texttt{CM-LTW v4-Robust}} & $4.77\text{M}$ binder & $44.6\text{ s}$ ($0.0124\text{ h}$) & $2076.7$ ($+0.56\%$) & $2329.1$ ($+2.51\%$) & $0.5768 / 0.6470$ & $18.866\text{ GB}$ & $662.5$ ($0.1840$) \\
+\textbf{\texttt{CM-LTW v4-Fidelity}} & $4.77\text{M}$ binder & $44.6\text{ s}$ ($0.0124\text{ h}$) & $2087.3$ ($+1.07\%$) & $2339.7$ ($+2.97\%$) & $0.5798 / 0.6499$ & $18.866\text{ GB}$ & $662.5$ ($0.1840$) \\
+\quad (\emph{streaming \texttt{bs=1} bind}) & $4.77\text{M}$ binder & $44.6\text{ s}$ ($0.0124\text{ h}$) & $2103.0$ ($+1.83\%$) & $2355.4$ ($+3.67\%$) & $0.5842 / 0.6543$ & $18.866\text{ GB}$ & $678.2$ ($0.1884$) \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Cross-Architecture Discrete VQ Evaluation (\texttt{Janus-Pro-7B})}
+\label{sec:res_janus}
+
+Table~\ref{tab:janus} and Figure~\ref{fig:v4_ablation_janus}(b) report zero-shot $1\text{B}\to 7\text{B}$ selector transfer on discrete VQ generation. Static watermarking drops \texttt{ChartQA-500} accuracy from $39.6\%$ to $30.6\%/17.4\%$ ($\delta=3.5/5.5$), whereas selective token gating preserves accuracy ($40.2\%/37.0\%$) with $p_{t,\text{num}}=0.138\text{--}0.228$. On \texttt{Joint-200}, however, VQ codebook quantization caps image PSNR at $12.93\text{--}14.19\text{ dB}$ and spatial masking loses $-7.0\%$ \texttt{JPG50} TPR ($84.5\%$ vs.\ $91.5\%$), highlighting why continuous Flow-Matching latents are better suited for spatial visual watermarking.
 
 \begin{table}[t]
 \centering

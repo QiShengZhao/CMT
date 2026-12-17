@@ -93,3 +93,36 @@ def test_bitwise_fm_binding_graceful_decay_and_null() -> None:
     null_lat = torch.randn((1, 16, 16, 16), generator=torch.Generator().manual_seed(99))
     zv_null, zb_null = compute_visual_fm_z_scores(null_lat, "A", km, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
     assert abs(zv_null) < 4.0 and abs(zb_null) < 4.0
+
+
+def test_latent_allocator_and_contrastive_binder_v4() -> None:
+    from cmltw.selector import LatentAwareAllocator
+    from cmltw.watermark import ContrastiveBitBinder, VisualFMInjector
+
+    alloc = LatentAwareAllocator(latent_channels=16, base_channels=80)
+    assert 3_500_000 < alloc.count_parameters() < 6_000_000
+
+    x1 = torch.randn(2, 16, 54, 54, requires_grad=True)
+    v_cfg = torch.randn(2, 16, 54, 54)
+    cfg = torch.rand(2, 1, 54, 54)
+    tol = torch.rand(2, 1, 54, 54)
+    lvar = torch.rand(2, 1, 54, 54)
+    r_txt = torch.tensor([[0.4], [0.7]])
+
+    p_tot, p_sp, gain = alloc(x1, v_cfg, cfg, tol, lvar, r_txt)
+    assert p_tot.shape == (2, 1, 54, 54)
+    assert torch.allclose(p_sp.mean(dim=(1, 2, 3)), torch.ones(2), atol=1e-3)
+    assert (p_sp >= alloc.p_v_floor - 1e-4).all()
+    assert ((gain >= alloc.gain_min) & (gain <= alloc.gain_max)).all()
+    loss = p_tot.pow(2).mean()
+    loss.backward()
+    assert x1.grad is not None
+
+    binder = ContrastiveBitBinder(input_dim=3072, hidden_dim=1024, out_bits=64)
+    emb = torch.randn(3072)
+    sig_int = binder.encode_sig_int(emb, text="Chart accuracy reached 94.2% in 2024.", hybrid_lex_bits=16)
+    km = DualLayerKeyManager(master_key=b"v4-direct-bits", lsh_bits=64, direct_bit_encoder=lambda _: sig_int)
+    assert km.compute_text_lsh("anything") == sig_int
+    inj = VisualFMInjector(km, gamma_vis=0.25, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
+    pat = inj.build_watermark_pattern((1, 16, 54, 54), lsh_sig=sig_int, device=torch.device("cpu"), dtype=torch.float32)
+    assert pat.shape == (1, 16, 54, 54)

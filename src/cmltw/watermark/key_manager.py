@@ -17,11 +17,13 @@ class DualLayerKeyManager:
         lsh_bits: int = 32,
         embed_dim: int = 384,
         text_encoder: Optional[Callable[[str], np.ndarray]] = None,
+        direct_bit_encoder: Optional[Callable[[str], int]] = None,
     ) -> None:
         self.master_key = master_key
         self.lsh_bits = lsh_bits
         self.embed_dim = embed_dim
         self._text_encoder = text_encoder
+        self._direct_bit_encoder = direct_bit_encoder
 
         self.k_text = self._derive_subkey(b"cm-ltw:base:text")
         self.k_vis = self._derive_subkey(b"cm-ltw:base:vis")
@@ -54,6 +56,8 @@ class DualLayerKeyManager:
 
     def compute_text_lsh(self, preceding_text: str) -> int:
         """Compute a b-bit SimHash integer signature from preceding context text."""
+        if self._direct_bit_encoder is not None:
+            return int(self._direct_bit_encoder(preceding_text))
         if self._text_encoder is not None:
             emb = np.asarray(self._text_encoder(preceding_text), dtype=np.float32)
         else:

@@ -667,6 +667,7 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
         norm_mode: str = "rms",
         spatial_ablation_mode: str = "learned",
         spatial_perm_seed: int = 12345,
+        latent_allocator: Optional[torch.nn.Module] = None,
     ) -> List[Dict]:
         """
         Unified Flow Matching image generation supporting same-seed comparison across:
@@ -791,7 +792,20 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
                 )
                 cfg_sens_map = cfg_mid
                 if wm_mode == "mid_velocity":
-                    if spatial_ablation_mode == "uniform":
+                    if latent_allocator is not None:
+                        local_var_map = torch.log1p(
+                            (sq_pool - m_pool ** 2).clamp_min(0.0).mean(dim=1, keepdim=True)
+                        )
+                        p_v_map, _, gain = latent_allocator(
+                            x1_hat_mid,
+                            v_cfg.float(),
+                            cfg_mid,
+                            tol_mid,
+                            local_var_map,
+                            r_text_tensor,
+                        )
+                        applied_gain_vec = gain.detach()
+                    elif spatial_ablation_mode == "uniform":
                         p_v_map = torch.ones_like(gate_mid)
                     else:
                         if spatial_ablation_mode == "heuristic_cfg":
@@ -828,7 +842,7 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
                                 idx_perm = torch.randperm(flat_m.numel(), generator=g_perm).to(flat_m.device)
                                 perm_maps.append(flat_m[idx_perm].view_as(p_v_map[bi]))
                             p_v_map = torch.stack(perm_maps, dim=0)
-                    if adaptive_gain_ref is not None:
+                    if adaptive_gain_ref is not None and latent_allocator is None:
                         gain = (x1_raw_var_vec.clamp_min(1e-4) / float(adaptive_gain_ref)).pow(0.35).clamp(
                             float(gain_min), float(gain_max)
                         )
@@ -853,9 +867,15 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
 
             z_cur = (z_cur.float() + dt * v_cfg.float()).to(self.dtype)
 
-        images = self.vae.batch_decode(z_cur.unsqueeze(2)).squeeze(2)
-        images_np = torch.clamp((images.float() + 1.0) / 2.0 * 255.0, 0.0, 255.0)
-        images_np = images_np.permute(0, 2, 3, 1).cpu().numpy().astype(np.uint8)
+        del text_tokens, mod_pos, block_mask
+        img_chunks = []
+        for vs in range(0, b, 4):
+            img_chunks.append(
+                self.vae.batch_decode(z_cur[vs : vs + 4].unsqueeze(2)).squeeze(2).float().cpu()
+            )
+        images = torch.cat(img_chunks, dim=0)
+        images_np = torch.clamp((images + 1.0) / 2.0 * 255.0, 0.0, 255.0)
+        images_np = images_np.permute(0, 2, 3, 1).numpy().astype(np.uint8)
         out = []
         for i in range(b):
             out.append({
@@ -889,8 +909,14 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
             arr = arr * 2.0 - 1.0
             img_tensors.append(torch.from_numpy(arr).permute(2, 0, 1))
         batch_img = torch.stack(img_tensors, dim=0).to(device=self.device, dtype=self.dtype)
-        # WanVAE sample expects [B, C, T, H, W]
-        z_1 = self.vae.sample(batch_img.unsqueeze(2)).squeeze(2).to(self.dtype)
+        # WanVAE sample expects [B, C, T, H, W]; chunk by 4 to prevent shared-VRAM spill
+        z1_chunks = []
+        for vs in range(0, b, 4):
+            z1_chunks.append(
+                self.vae.sample(batch_img[vs : vs + 4].unsqueeze(2)).squeeze(2).to(self.dtype)
+            )
+        z_1 = torch.cat(z1_chunks, dim=0)
+        del batch_img
 
         text_tokens, mod_pos, block_mask, seq_len = self._prepare_t2i_inputs(prompts, guidance_scale=0.0)
         num_pts = int(steps) if steps is not None else self.num_inference_steps
@@ -914,6 +940,65 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
             )
             z_t = (z_t.float() + dt * v_pred.float()).to(self.dtype)
         return z_t.detach().cpu()
+
+    @torch.inference_mode()
+    def extract_text_hidden_embeddings(
+        self,
+        texts: List[str],
+        batch_size: int = 48,
+        max_length: int = 384,
+    ) -> torch.Tensor:
+        """Extract L2-normalized [N, 3072] hidden embeddings from frozen Show-o2 Qwen2.5 LLM.
+
+        Uses layers (-6, -1) with attention-masked mean pooling up to `max_length` tokens,
+        avoiding CLIP's 77-token truncation and loading zero extra backbone models.
+        """
+        if not texts:
+            return torch.empty((0, 3072), dtype=torch.float32)
+
+        pad_id = (
+            int(self.tokenizer.pad_token_id)
+            if self.tokenizer.pad_token_id is not None
+            else int(self.showo_token_ids["eos_id"])
+        )
+        bos_id = int(self.showo_token_ids["bos_id"])
+        all_embs: List[torch.Tensor] = []
+
+        for start in range(0, len(texts), max(1, int(batch_size))):
+            chunk = texts[start : start + max(1, int(batch_size))]
+            seqs = []
+            for txt in chunk:
+                ids = self.tokenizer(str(txt), add_special_tokens=False)["input_ids"][: max_length - 1]
+                seqs.append([bos_id] + ids)
+            bs = len(seqs)
+            max_len = max(len(s) for s in seqs)
+            input_ids = torch.full((bs, max_len), pad_id, dtype=torch.long, device=self.device)
+            valid_mask = torch.zeros((bs, max_len), dtype=torch.bool, device=self.device)
+            for i, seq in enumerate(seqs):
+                l_i = len(seq)
+                input_ids[i, max_len - l_i :] = torch.tensor(seq, dtype=torch.long, device=self.device)
+                valid_mask[i, max_len - l_i :] = True
+
+            position_ids = (valid_mask.long().cumsum(dim=-1) - 1).clamp_min(0)
+            causal_2d = torch.tril(torch.ones((max_len, max_len), dtype=torch.bool, device=self.device))
+            eye_2d = torch.eye(max_len, dtype=torch.bool, device=self.device)
+            attn_mask_4d = ((causal_2d.unsqueeze(0) & valid_mask.unsqueeze(1)) | eye_2d.unsqueeze(0)).unsqueeze(1)
+
+            out = self.model.showo.model(
+                input_ids=input_ids,
+                attention_mask=attn_mask_4d,
+                position_ids=position_ids,
+                use_cache=False,
+                output_hidden_states=True,
+                return_dict=True,
+            )
+            hs = out.hidden_states
+            h_cat = torch.cat([hs[-6].float(), hs[-1].float()], dim=-1)  # [B, L, 3072]
+            m = valid_mask.unsqueeze(-1).float()
+            pooled = (h_cat * m).sum(dim=1) / m.sum(dim=1).clamp_min(1.0)
+            all_embs.append(F.normalize(pooled, dim=-1).cpu())
+
+        return torch.cat(all_embs, dim=0)
 
     @torch.inference_mode()
     def invert_image_to_noise(self, image: Image.Image, prompt: str = "") -> torch.Tensor:

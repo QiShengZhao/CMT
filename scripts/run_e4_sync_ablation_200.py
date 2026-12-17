@@ -20,7 +20,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from cmltw.detection import CalibratedMaxStoufferDetector
+from cmltw.detection import CalibratedMaxStoufferDetector, sidak_early_exit_threshold
 from cmltw.watermark import DualLayerKeyManager
 from run_stage_b2_joint_eval import _sync_z_to_equiv_z
 
@@ -71,6 +71,8 @@ def _timed_eval(lat_tensor: torch.Tensor, pat_base: torch.Tensor, mode: str, war
     all_s3 = sorted({round(min(0.95, max(0.30, a + d)), 2) for a in coarse_s2 for d in (-0.05, 0.05)})
     m_c2f_worst = _hyp_count(1.0) + sum(_hyp_count(a) for a in coarse_s2) + sum(_hyp_count(a) for a in all_s3)
     m_dense = sum(_hyp_count(a) for a in static_grids["dense_15"])
+    z_exit_dense = sidak_early_exit_threshold(2.7119, m_dense, margin=0.08)
+    z_exit_c2f = sidak_early_exit_threshold(2.7119, m_c2f_worst, margin=0.08)
 
     def _run_one(i: int):
         xb = x_all[i : i + 1]
@@ -86,7 +88,7 @@ def _timed_eval(lat_tensor: torch.Tensor, pat_base: torch.Tensor, mode: str, war
 
         if mode == "early_exit_dense":
             z1, m1 = _eval_scale(xb, pat_base, 1.0)
-            if z1 >= 3.50:
+            if z1 >= z_exit_dense:
                 return _sync_z_to_equiv_z(z1, m_dense), 1, m1, True
             best_z, tot_m, n_eval = z1, m1, 1
             for a in static_grids["dense_15"][1:]:
@@ -100,7 +102,7 @@ def _timed_eval(lat_tensor: torch.Tensor, pat_base: torch.Tensor, mode: str, war
         # Dynamic Coarse-to-Fine:
         # Stage 1: direct check at scale 1.0
         z1, m1 = _eval_scale(xb, pat_base, 1.0)
-        if z1 >= 3.50:
+        if z1 >= z_exit_c2f:
             return _sync_z_to_equiv_z(z1, m_c2f_worst), 1, m1, True
         # Stage 2: 4 coarse scales
         best_a, best_z, tot_m, n_eval = 1.0, z1, m1, 1

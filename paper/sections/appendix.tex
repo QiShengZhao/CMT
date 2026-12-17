@@ -1,12 +1,30 @@
-\section{Statistical Calibration, Equal-Length \& Sync Diagnostics}
+\section{Calibration, E5/E1/E4 Tables, and Compute Profile}
 \label{app:calibration}
 
-\subsection{Family-Wise \v{S}id\'{a}k Calibration and Synchronization}
-For $m=3$ attribution branches $(Z_{\text{text}}, Z_{\text{vis}}, Z_{\text{joint}})$ at $\alpha=0.01$, \v{S}id\'{a}k correction gives $\tau = \Phi^{-1}((1-0.01)^{1/3}) = 2.7119$. Under \texttt{Early-Exit Dense} calibration across $M_{\text{dense}} = 3019$ scale/shift hypotheses, any maximum $Z_{\text{sync}}$ maps to $Z_{\text{equiv}} = \Phi^{-1}((1 - \Phi(-Z_{\text{sync}}))^{M_{\text{dense}}})$, keeping empirical FPR $\le 0.50\%$ across clean and cropped latents (Table~\ref{tab:e4_sync}). For \texttt{Tree-Ring}, normalizing radial correlation by $1/1.25$ yields $0.00\%\text{--}0.50\%$ FPR across $N=200$ \texttt{no\_wm} crop/JPEG latents.
+\subsection{Out-of-Sample Text FPR ($N=5{,}000$) and E4 Sync Scaling}
+Table~\ref{tab:fpr5000_detail} summarizes both the strictly out-of-sample frozen key (\texttt{20260417}) and the $50$-seed green-list variance sweep on the disjoint $N=5{,}000$ null corpus ($V=151{,}669$). Table~\ref{tab:e4_sync} details the E4 crop-synchronization sweep ($N=200$) motivating \v{S}id\'{a}k-consistent early exit ($Z_{\text{exit}}=4.8124$).
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Disjoint $N=5{,}000$ null text FPR verification ($V=151{,}669$, mean $149.29$ tokens).}}
+\label{tab:fpr5000_detail}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Evaluation & Length / Split & FPR $@2.3263$ & FPR $@2.7119$ & FPR $@3.0902$ & $50$-Seed Mean $\pm$ Std (Max) \\
+\midrule
+Frozen \texttt{20260417} & \texttt{L64} / \texttt{L128} / \texttt{L192} & $0.30/0.26/0.38\%$ & $0.20/0.12/0.16\%$ & $0.00/0.02/0.02\%$ & --- \\
+Frozen \texttt{20260417} & \texttt{Full} (Un-truncated) & $0.42\%$ & $\mathbf{0.14\%}$ & $\mathbf{0.02\%}$ ($1/5000$) & --- \\
+\texttt{Vanilla Unigram} & $50$ Seeds ($@2.7119$) & --- & --- & --- & $6.75\% \pm 14.81\%$ ($82.10\%$) \\
+\texttt{Freq-Unigram} & $50$ Seeds ($@2.7119$) & --- & --- & --- & $\mathbf{1.02\% \pm 0.65\%}$ ($\mathbf{2.58\%}$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{E4 Synchronization scale ablation ($N=200$, GPU cached templates).} \texttt{Early-Exit Dense} matches \texttt{Dense-15} bit-exactly on crops while accelerating clean images $7.1\times$ ($0.56\text{ ms}$ vs.\ $3.96\text{ ms}$).}
+\caption{\textbf{E4 Synchronization scale ablation ($N=200$, GPU cached templates).} After raising the early-exit criterion to the exact \v{S}id\'{a}k inverse $Z_{\text{exit}}=4.8124$ (replacing naive $3.50$ which dropped borderline sample \texttt{144} on \texttt{Crop75}: $3.553\to 0.158$ vs.\ $11.728$), \texttt{Early-Exit Dense} preserves full \texttt{Dense-15} detections.}
 \label{tab:e4_sync}
 \setlength{\tabcolsep}{4.0pt}
 \resizebox{\textwidth}{!}{%
@@ -17,84 +35,79 @@ Sync Mode & Scales & Clean ms (Early Exit) & Crop Mean ms & Max \texttt{no\_wm} 
 \texttt{No Sync} & $1$ & $0.65$ ($0.0\%$) & $0.52$ & $1.00\%$ & $0.5\% / 4.0\%$ & $0.0\% / 1.5\%$ & $0.1\% / 1.9\%$ \\
 \texttt{Coarse-3} & $3$ & $1.18$ ($0.0\%$) & $1.31$ & $0.50\%$ & $31.0\% / 42.5\%$ & $4.5\% / 13.5\%$ & $9.0\% / 14.6\%$ \\
 \texttt{Medium-7} & $7$ & $2.27$ ($0.0\%$) & $2.48$ & $0.50\%$ & $58.0\% / 72.0\%$ & $52.0\% / 63.0\%$ & $30.6\% / 38.5\%$ \\
-\texttt{Coarse-to-Fine} ($4+2$) & $1\to 7$ & $0.71$ ($100\%$) & $2.57$ & $0.50\%$ & $28.5\% / 43.0\%$ & $34.0\% / 47.5\%$ & $18.3\% / 28.5\%$ \\
+\texttt{Coarse-to-Fine} & $1\to 7$ & $0.71$ ($100\%$) & $2.57$ & $0.50\%$ & $28.5\% / 43.0\%$ & $34.0\% / 47.5\%$ & $18.3\% / 28.5\%$ \\
 \texttt{Dense-15} & $15$ & $3.96$ ($0.0\%$) & $4.50$ & $0.50\%$ & $\mathbf{81.5\% / 91.0\%}$ & $\mathbf{47.5\% / 59.0\%}$ & $\mathbf{35.4\% / 44.1\%}$ \\
 \textbf{\texttt{Early-Exit Dense}} & $1\to 15$ & $\mathbf{0.56}$ ($\mathbf{100\%}$) & $4.47$ & $0.50\%$ & $\mathbf{81.5\% / 91.0\%}$ & $\mathbf{47.5\% / 59.0\%}$ & $\mathbf{35.4\% / 44.1\%}$ \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
-\subsection{Equal-Length Truncation and 50-Seed FPR Stability ($N=600$, $V=151{,}669$)}
-Tables~\ref{tab:equal_len} and~\ref{tab:seed50_fpr} report Stage~A diagnostics proving that \texttt{funi\_d45} maintains $3.1\times\text{--}3.9\times$ higher \texttt{rew1} TPR than \texttt{kgw\_ltw} under strict equal-length truncation ($L=64, 128, 192$) and that frequency stratification compresses $50$-seed FPR standard deviation nearly $8\times$.
-
-\begin{table}[h]
-\centering
-\caption{\textbf{Equal-length text truncation ($N=600$, $\tau=2.7119$).}}
-\label{tab:equal_len}
-\setlength{\tabcolsep}{3.0pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llcccc}
-\toprule
-Cap $L$ & System & Mean Len & \texttt{Clean} & \texttt{rew1} & \texttt{rew2} \\
-\midrule
-\multirow{3}{*}{$64$} & \texttt{no\_wm} (FPR) & $63.9$ & $0.67\%$ & $0.17\%$ & $0.00\%$ \\
- & \texttt{kgw\_ltw} & $63.9$ & $95.17\%$ & $4.17\%$ & $3.17\%$ \\
- & \textbf{\texttt{funi\_d45}} & $64.0 / 63.5$ & $\mathbf{99.50\%}$ & $\mathbf{16.33\%}$ & $\mathbf{11.83\%}$ \\
-\midrule
-\multirow{3}{*}{$128$} & \texttt{no\_wm} (FPR) & $125.5$ & $1.17\%$ & $0.33\%$ & $0.33\%$ \\
- & \texttt{kgw\_ltw} & $121.3$ & $98.50\%$ & $9.50\%$ & $8.83\%$ \\
- & \textbf{\texttt{funi\_d45}} & $127.9 / 121.8$ & $\mathbf{100.0\%}$ & $\mathbf{29.33\%}$ & $\mathbf{25.17\%}$ \\
-\midrule
-\multirow{3}{*}{$192$} & \texttt{no\_wm} (FPR) & $157.2$ & $2.00\%$ & $0.67\%$ & $0.50\%$ \\
- & \texttt{kgw\_ltw} & $151.0$ & $99.00\%$ & $11.00\%$ & $8.50\%$ \\
- & \textbf{\texttt{funi\_d45}} & $191.4 / 163.4$ & $\mathbf{99.83\%}$ & $\mathbf{40.67\%}$ & $\mathbf{33.67\%}$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{table}[h]
-\centering
-\caption{\textbf{50-seed green-list FPR stability on $N=600$ \texttt{no\_wm} ($V=151{,}669$).}}
-\label{tab:seed50_fpr}
-\setlength{\tabcolsep}{2.8pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llccccc}
-\toprule
-Method ($50$ Seeds) & Split & Mean $\pm$ Std & Median & Max & $\le 1\%$ Seeds & Null Mean $Z$ Range \\
-\midrule
-\texttt{Unigram} & \texttt{clean} & $9.14\% \pm 11.86\%$ & $4.92\%$ & $46.83\%$ & $30\%$ & $[-3.434, +2.607]$ \\
-\texttt{Freq-Unigram} & \texttt{clean} & $\mathbf{2.06\% \pm 1.49\%}$ & $\mathbf{1.50\%}$ & $\mathbf{5.67\%}$ & $30\%$ & $[-0.582, +0.578]$ \\
-\texttt{Unigram} & \texttt{rew1} & $5.97\% \pm 9.79\%$ & $1.58\%$ & $36.00\%$ & $46\%$ & $[-2.617, +2.313]$ \\
-\texttt{Freq-Unigram} & \texttt{rew1} & $\mathbf{1.10\% \pm 0.79\%}$ & $\mathbf{1.00\%}$ & $\mathbf{3.17\%}$ & $\mathbf{60\%}$ & $[-0.546, +0.547]$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\section{Selector Architecture and Measured Runtime Profile}
-\label{app:compute}
-\texttt{CrossModalSelector} comprises $21{,}570$ trainable parameters (\texttt{TextSelectorHead} $13\to 128\to 128\to 1$ MLP; \texttt{VisualSelectorHead} $4\to 32$ depthwise-separable \texttt{Conv2d} residual block). On RTX~5090~D~v2 (\texttt{bfloat16}), Stage~1 MGDA takes $2.924\text{ s}$ ($0.083\text{ GB}$ VRAM) after $225.53\text{ s}$ shard extraction; \texttt{Freq-Unigram} builds its mask in $1.418\text{ s}$ CPU. Under Stage~3 detection, $15$-step ODE inversion takes $636.0\text{ ms}$ ($15.17\text{ GB}$ VRAM), whereas \texttt{Freq-Unigram} text scoring takes $0.254\text{ ms}$ ($444\times$ faster than uncached KGW $112.82\text{ ms}$), \texttt{Early-Exit Dense} takes $0.482\text{ ms}$ (\texttt{clean}) / $3.790\text{ ms}$ (\texttt{crop75}), \texttt{Tree-Ring} FFT takes $3.109\text{ ms}$, \texttt{Gaussian Shading} takes $0.676\text{ ms}$, and Max-Stouffer fusion takes $0.005\text{ ms}$.
-
-\section{Per-Domain Breakdowns (\texttt{COCO} vs.\ \texttt{ChartQA})}
-\label{app:domain}
-Table~\ref{tab:domain_breakdown} reports per-domain breakdowns across \texttt{MS-COCO} and \texttt{ChartQA} for $N=600$ and $N=200$ external image baselines.
+\subsection{E1 Six-Arm Mechanism Decoupling and E5 Full Pareto Sweep ($N=200$)}
+Tables~\ref{tab:e1_decoupling} and~\ref{tab:e5_pareto_full} list complete numeric results from the $6$-arm E1 decoupling pilot and the v4 E5 $4$-gamma Pareto curve.
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Per-domain (\texttt{MS-COCO} / \texttt{ChartQA}) breakdown on \texttt{Show-o2-1.5B}.}}
+\caption{\textbf{E1 Six-arm mechanism decoupling on $N=200$ paired samples ($\tau=2.7119$, Image-Only / Joint-\texttt{rew1}).}}
+\label{tab:e1_decoupling}
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Arm ($N=200$ Pilot) & \texttt{L1 / RMS} (\texttt{gain}) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{BG\_SSIM}$\uparrow$ & \texttt{CLIP-FID}$\downarrow$ & \texttt{JPEG15} & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} \\
+\midrule
+A. \texttt{Fixed} & $1.000 / 1.000$ ($1.000$) & $0.1040$ & $0.8415$ & $0.9144$ & $\mathbf{0.07430}$ & $92.5\% / 97.0\%$ & $87.5\% / 93.0\%$ & $64.5\% / 84.0\%$ & $37.5\% / 62.0\%$ \\
+B. \texttt{Spatial-Only} & $1.000 / 1.081$ ($1.000$) & $0.1091$ & $0.8475$ & $0.8960$ & $0.07892$ & $93.5\% / 97.0\%$ & $86.0\% / 94.0\%$ & $65.0\% / 80.5\%$ & $36.0\% / 61.0\%$ \\
+\textbf{C. \texttt{Gain-Only}} & $1.001 / 1.001$ ($1.001$) & $\mathbf{0.0972}$ & $0.8488$ & $\mathbf{0.9270}$ & $0.07717$ & $97.5\% / 99.0\%$ & $98.5\% / \mathbf{100\%}$ & $\mathbf{75.0\% / 90.5\%}$ & $27.0\% / 55.0\%$ \\
+D. \texttt{Full Proxy} & $1.001 / \text{---}$ ($1.001$) & $0.1010$ & $0.8536$ & $0.9115$ & $0.08211$ & $\mathbf{98.0\% / 100\%}$ & $\mathbf{99.0\%} / 99.5\%$ & $72.5\% / 89.5\%$ & $25.0\% / 54.5\%$ \\
+E. \texttt{Random-Spatial} & $1.000 / 1.081$ ($1.000$) & $0.1150$ & $0.8288$ & $0.9069$ & $0.07973$ & $92.0\% / 95.5\%$ & $91.0\% / 96.5\%$ & $67.5\% / 85.5\%$ & $\mathbf{42.0\% / 65.0\%}$ \\
+F. \texttt{Heuristic-Spatial} & $1.000 / 1.045$ ($1.000$) & $0.1004$ & $\mathbf{0.8676}$ & $0.8953$ & $0.07655$ & $90.5\% / 97.0\%$ & $82.0\% / 91.5\%$ & $61.5\% / 81.5\%$ & $36.0\% / 61.5\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{E5 Full $4$-gamma Pareto curve on $N=200$ (\texttt{Show-o2-1.5B}, VGG LPIPS, Image-Only / Joint-\texttt{rew1}).}}
+\label{tab:e5_pareto_full}
+\setlength{\tabcolsep}{4.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc|lccccc}
+\toprule
+System ($\gamma$) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{Clean} & \texttt{JPEG15} & \texttt{Crop50} & System ($\gamma$) & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{Clean} & \texttt{JPEG15} & \texttt{Crop50} \\
+\midrule
+\texttt{A\_fixed} ($0.12$) & $0.0614$ & $0.9196$ & $99.0/99.5\%$ & $52.5/78.5\%$ & $15.0/51.5\%$ & \texttt{v4-Robust} ($0.25$) & $0.1223$ & $0.8328$ & $100/100\%$ & $98.0/99.0\%$ & $71.5/88.0\%$ \\
+\texttt{A\_fixed} ($0.18$) & $0.0905$ & $0.8788$ & $100/100\%$ & $79.5/93.0\%$ & $39.0/70.5\%$ & \texttt{v4-Robust} ($0.32$) & $0.1688$ & $0.7816$ & $100/100\%$ & $99.5/99.5\%$ & $\mathbf{97.5/99.5\%}$ \\
+\texttt{A\_fixed} ($0.25$) & $0.1309$ & $0.8272$ & $100/100\%$ & $98.0/98.5\%$ & $67.5/86.5\%$ & \texttt{v4-Fidelity} ($0.12$) & $\mathbf{0.0571}$ & $\mathbf{0.9337}$ & $99.5/99.5\%$ & $46.0/77.5\%$ & $3.5/45.5\%$ \\
+\texttt{A\_fixed} ($0.32$) & $0.1794$ & $0.7743$ & $100/100\%$ & $\mathbf{100/100\%}$ & $92.0/97.0\%$ & \texttt{v4-Fidelity} ($0.18$) & $0.0827$ & $0.9026$ & $100/100\%$ & $75.0/93.0\%$ & $31.5/64.0\%$ \\
+\texttt{v4-Robust} ($0.12$) & $0.0588$ & $0.9219$ & $100/100\%$ & $51.0/80.5\%$ & $6.0/47.0\%$ & \texttt{v4-Fidelity} ($0.25$) & $0.1200$ & $0.8628$ & $100/100\%$ & $95.0/98.0\%$ & $67.0/88.0\%$ \\
+\texttt{v4-Robust} ($0.18$) & $0.0854$ & $0.8823$ & $100/100\%$ & $82.5/93.5\%$ & $32.0/65.5\%$ & \texttt{v4-Fidelity} ($0.32$) & $0.1680$ & $0.8201$ & $100/100\%$ & $99.5/99.5\%$ & $94.5/98.0\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Component-Wise Measured Runtime Profile (E2)}
+\label{app:compute}
+On RTX~5090~D~v2 (\texttt{bfloat16}, warmup discarded): offline setup extracts $1{,}600$ \texttt{Show-o2} hidden states in $28.0\text{ s}$, trains the $4{,}766{,}784$-parameter \texttt{ContrastiveBitBinder} in $15.2\text{ s}$, and builds the $19\text{ KB}$ \texttt{Freq-Unigram} mask on CPU in $1.4\text{ s}$ ($44.6\text{ s}$ / $0.01239\text{ GPU-h}$ total). During online batched generation (\texttt{bs=13}, $18.866\text{ GB}$ reserved), base image sampling averages $1705.6\text{ ms}$ (\texttt{no\_wm}), $1705.0\text{ ms}$ (\texttt{v4-Robust}), and $1715.6\text{ ms}$ (\texttt{v4-Fidelity}), plus $5.06\text{ ms}$ batched (\texttt{bs=12}) or $20.77\text{ ms}$ streaming (\texttt{bs=1}) binding encoding. Post-hoc verification (`bs=32`, $21.477\text{ GB}$ reserved) combines $656.8\text{ ms}$ ODE inversion, $0.185\text{ ms}$ \texttt{Freq-Unigram} text scoring (vs.\ $132.61\text{ ms}$ uncached KGW), $0.435\text{ ms}$ clean Early-Exit sync ($3.671\text{ ms}$ \texttt{Crop75} vs.\ $3.734\text{ ms}$ \texttt{Dense-15}), $5.06\text{ ms}$ binding encoding, and $0.007\text{ ms}$ three-state Max-Stouffer fusion ($662.5\text{ ms}$ total vs.\ $789.8\text{ ms}$ KGW).
+
+\section{Per-Domain Breakdowns (\texttt{MS-COCO} vs.\ \texttt{ChartQA}, \texttt{Test=1,000})}
+\label{app:domain}
+Table~\ref{tab:domain_breakdown} separates \texttt{COCO-500} and \texttt{ChartQA-500} across fidelity and crop robustness on held-out \texttt{Test=1,000}.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Per-domain (\texttt{MS-COCO 500} / \texttt{ChartQA 500}) breakdown on \texttt{Test=1,000} ($\tau=2.7119$).}}
 \label{tab:domain_breakdown}
 \setlength{\tabcolsep}{4.0pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccc}
+\begin{tabular}{lccccccc}
 \toprule
-Suite & System & \texttt{gain} & \texttt{CLIP-FID}$\downarrow$ & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} & \texttt{Regen t75} & \texttt{Regen t50} \\
+System (\texttt{COCO-500} / \texttt{ChartQA-500}) & \texttt{gain} & \texttt{LPIPS}$\downarrow$ & \texttt{FG\_SSIM}$\uparrow$ & \texttt{Crop75} & \texttt{Crop50} & \texttt{Crop30} & \texttt{Crop50+JPEG50} \\
 \midrule
-\multirow{3}{*}{$N=600$ (Joint \texttt{rew1})} & \texttt{baseline\_kgw\_fixed} & $1.00 / 1.00$ & $.02270 / .08219$ & $100\% / 82.0\%$ & $99.0\% / 47.0\%$ & $74.7\% / 22.0\%$ & --- & --- \\
- & \texttt{funi\_plus\_fixed} & $1.00 / 1.00$ & $.02295 / .08002$ & $100\% / 91.0\%$ & $100\% / 77.0\%$ & $80.7\% / 59.0\%$ & --- & --- \\
- & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.865 / 1.134$ & $\mathbf{.01988} / .09557$ & $\mathbf{100\% / 98.0\%}$ & $96.3\% / \mathbf{84.0\%}$ & $66.7\% / \mathbf{63.7\%}$ & --- & --- \\
-\midrule
-\multirow{3}{*}{$N=200$ (Img / Joint \texttt{rew1})} & \texttt{tree\_ring} & --- & $.10445 / .28025$ & $32.0\% / 8.0\%$ & $1.0\% / 2.0\%$ & $0.0\% / 2.0\%$ & $100\% / 100\%$ & $99.0\% / 92.0\%$ \\
- & \texttt{gaussian\_shading} & --- & $.08718 / .22543$ & $12.0\% / 3.0\%$ & $0.0\% / 1.0\%$ & $1.0\% / 2.0\%$ & $100\% / 100\%$ & $\mathbf{100\% / 97.0\%}$ \\
- & \textbf{\texttt{funi\_plus\_adap\_l1f70}} & $0.848 / 1.154$ & $\mathbf{.02242 / .16601}$ & $\mathbf{100\% / 98.0\%}$ ($\mathbf{100 / 99}$) & $\mathbf{89.0\% / 56.0\%}$ ($\mathbf{95 / 84}$) & $\mathbf{40.0\% / 10.0\%}$ ($\mathbf{59 / 50}$) & $100\% / 92.0\%$ ($100 / 96$) & $92.0\% / 32.0\%$ ($96 / 70$) \\
+\texttt{Tree-Ring} (Vis Only) & $z_0$ & $.5518 / .4154$ & $.3800 / .4340$ & $33.2\% / 14.4\%$ & $1.4\% / 2.8\%$ & $1.0\% / 1.2\%$ & --- \\
+\texttt{Gaussian Shading} (Vis Only) & $z_0$ & $.6160 / .4458$ & $.2617 / .3917$ & $9.0\% / 4.6\%$ & $0.6\% / 0.8\%$ & $0.2\% / 0.6\%$ & --- \\
+\texttt{A\_fixed} (Joint \texttt{rew1}) & $1.000 / 1.000$ & $.1764 / .0891$ & $.8051 / .8542$ & $99.8\% / 90.8\%$ & $\mathbf{98.6\%} / 75.0\%$ & $\mathbf{81.6\%} / 56.4\%$ & $\mathbf{80.0\%} / 54.4\%$ \\
+\textbf{\texttt{CM-LTW v4-Robust}} (Joint \texttt{rew1}) & $0.882 / 1.104$ & $\mathbf{.1489} / .0987$ & $.8313 / .8395$ & $\mathbf{100\% / 97.8\%}$ & $95.6\% / \mathbf{85.6\%}$ & $66.2\% / \mathbf{61.0\%}$ & $68.8\% / \mathbf{56.6\%}$ \\
+\textbf{\texttt{CM-LTW v4-Fidelity}} (Joint \texttt{rew1}) & $0.882 / 1.104$ & $.1505 / \mathbf{.0931}$ & $\mathbf{.8588 / .8696}$ & $99.4\% / 96.2\%$ & $95.2\% / 79.6\%$ & $64.0\% / 58.6\%$ & $66.8\% / 55.2\%$ \\
 \bottomrule
 \end{tabular}}
 \end{table*}

@@ -1,6 +1,10 @@
 import numpy as np
 
-from cmltw.detection import CalibratedMaxStoufferDetector
+from cmltw.detection import (
+    CalibratedMaxStoufferDetector,
+    early_exit_dense_sync_score,
+    sidak_early_exit_threshold,
+)
 
 
 def test_max_stouffer_empirical_fpr_under_h0() -> None:
@@ -56,3 +60,45 @@ def test_dual_watermarked_splice_detection() -> None:
     res_intact = detector.score(z_text=8.0, z_vis=12.0, z_bind=9.0)
     assert res_intact.is_watermarked
     assert not res_intact.is_spliced
+
+
+def test_sidak_early_exit_eliminates_counterexample() -> None:
+    z_exit = sidak_early_exit_threshold(target_z=2.7119, num_hypotheses=3019, margin=0.08)
+    assert z_exit > 4.73
+    # Codex Crop75 #144 counterexample: z1=3.5531 must NOT early-exit and must recover full_sweep=11.7278
+    equiv_z, exited = early_exit_dense_sync_score(
+        corr_scale1_z=3.5531, full_sweep_max_z=12.6, target_z=2.7119, num_hypotheses=3019
+    )
+    assert not exited
+    assert equiv_z > 10.0
+
+    # Genuine clean latent with raw z1=6.0 safely exits early and still clears target_z
+    equiv_clean, exited_clean = early_exit_dense_sync_score(
+        corr_scale1_z=6.0, full_sweep_max_z=6.0, target_z=2.7119, num_hypotheses=3019
+    )
+    assert exited_clean
+    assert equiv_clean > 2.7119
+
+
+def test_unified_three_state_rho_bind_detector() -> None:
+    det = CalibratedMaxStoufferDetector(
+        target_fpr=0.01,
+        correction="sidak",
+        rho_spliced_thresh=0.35,
+        rho_intact_thresh=0.65,
+    )
+    r_intact = det.score(z_text=10.0, z_vis=20.0, z_bind=14.0)  # rho ~ 0.903
+    assert r_intact.integrity_state == "intact"
+    assert not r_intact.is_spliced
+
+    r_uncertain = det.score(z_text=4.0, z_vis=20.0, z_bind=8.0)  # rho ~ 0.516
+    assert r_uncertain.integrity_state == "uncertain"
+    assert not r_uncertain.is_spliced
+
+    r_spliced = det.score(z_text=10.0, z_vis=20.0, z_bind=1.5)  # rho ~ 0.097
+    assert r_spliced.integrity_state == "spliced"
+    assert r_spliced.is_spliced
+
+    r_human_img = det.score(z_text=8.0, z_vis=0.2, z_bind=0.1)
+    assert r_human_img.integrity_state == "spliced"
+    assert r_human_img.is_spliced

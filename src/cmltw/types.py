@@ -38,4 +38,6 @@ class DetectionResult:
     is_watermarked: bool
     is_spliced: bool
     triggered_branch: str  # "text" | "vis" | "joint" | "none"
+    integrity_state: str = "unattributed"  # "intact" | "uncertain" | "spliced" | "unattributed"
+    rho_bind: float = 0.0
     metadata: Dict[str, Any] = field(default_factory=dict)

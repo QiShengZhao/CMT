@@ -1,22 +1,22 @@
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Backbones and Hardware.}
-We evaluate CM-LTW across both unified multimodal paradigms on a single $24\text{ GB}$ GPU (\texttt{NVIDIA GeForce RTX 5090 D v2}, \texttt{bfloat16}):
-(1)~\textbf{\texttt{Show-o2-1.5B}~\cite{xie2025showo2}} (AR + Flow Matching, $V=151{,}669$ tokens, $20$-step Euler ODE with $\text{time\_shifting\_factor}=3.0$ and $\text{guidance\_scale}=5.0$ at $432\times 432$, $15$-step unconditional inversion at $\text{guidance\_scale}=0.0$, generation batch $8$, inversion batch $12$); and
-(2)~\textbf{\texttt{Janus-Pro-1B / 7B 4-bit}~\cite{chen2025januspro}} (discrete AR + VQ-VAE, testing zero-shot $1\text{B}\to 7\text{B}$ selector transfer).
+\paragraph{Backbones and Single-GPU Hardware.}
+All experiments run on one $24\text{ GB}$ GPU (\texttt{NVIDIA GeForce RTX 5090 D v2}, \texttt{bfloat16}):
+(1)~\textbf{\texttt{Show-o2-1.5B}~\cite{xie2025showo2}} (AR + Flow Matching, $V=151{,}669$ tokens, $20$-step Euler ODE with $\text{time\_shifting\_factor}=3.0$ and $\text{guidance\_scale}=5.0$ at $432\times 432$, $15$-step unconditional inversion at $\text{guidance\_scale}=0.0$; batched with generation batch $15$ [$20.92\text{ GB}$ VRAM] and inversion batch $30\text{--}32$ [$20.79\text{--}21.48\text{ GB}$ VRAM] via chunked VAE decoding); and
+(2)~\textbf{\texttt{Janus-Pro-1B / 7B 4-bit}~\cite{chen2025januspro}} (discrete AR + VQ-VAE, evaluating zero-shot $1\text{B}\to 7\text{B}$ selector transfer).
 
-\paragraph{Leak-Free Suites and Extended Studies (E1--E4, Stage A).}
-Prompts remove ground-truth chart answers to prevent numeric leakage, pairing \texttt{MS-COCO}~\cite{lin2014microsoft} natural scenes with \texttt{ChartQA}~\cite{masry2022chartqa} charts across seven coordinated evaluations:
+\paragraph{Leak-Free Disjoint Data Splits (Zero Overlap).}
+Constructed from \texttt{MS-COCO}~\cite{lin2014microsoft} ($591{,}753$ captions) and \texttt{ChartQA}~\cite{masry2022chartqa} ($2{,}463$ unique questions with ground-truth answers removed to prevent prompt leakage), our v4 pipeline enforces strict split isolation:
 \begin{itemize}
-    \item \textbf{Main $N=600$ Unified Suite:} $300$ COCO + $300$ ChartQA ($\text{max\_new\_tokens}=220$), with \texttt{Freq-Unigram} calibrated on a disjoint $400$-text corpus.
-    \item \textbf{Stage A Length \& Seed Stability Controls ($N=600$):} Equal-length text truncation at $L \in \{64, 128, 192\}$ tokens and $50$-seed green-list FPR sweeps on $V=151{,}669$.
-    \item \textbf{Paired $N=200$ External SOTA \& Regeneration Suites:} $100$ COCO + $100$ ChartQA (shared $z_0$ seed $2026$) comparing \texttt{Tree-Ring}~\cite{wen2023treerings}, \texttt{Gaussian Shading}~\cite{yang2024gaussian}, \texttt{Unigram-Watermark}~\cite{zhao2024provable}, and \texttt{SynthID-Text}~\cite{dathathri2024scalable}, plus \texttt{regen\_t75}/\texttt{regen\_t50} ($20$-step Euler, $\text{guidance\_scale}=3.0$) and gray-/white-box adaptive background attacks.
-    \item \textbf{E1 Mechanism Decoupling ($N=200$):} Six controlled arms (\texttt{Fixed}, \texttt{Spatial-Only}, \texttt{Gain-Only}, \texttt{Full CM-LTW}, \texttt{Random-Spatial}, \texttt{Heuristic-Spatial}) under identical \texttt{funi\_d45} texts and seed $2026$ over \texttt{clean}, \texttt{jpeg15}, \texttt{crop75}, \texttt{crop50}, \texttt{crop30}, and \texttt{crop50\_jpeg50}.
-    \item \textbf{E3 Nine-Scenario Binding Matrix ($N=200$):} Evaluates $64$-bit bit-wise CLIP SimHash binding across clean/JPEG50, $1\times/2\times$ paraphrasing (\texttt{Qwen2.5-3B-Instruct}~\cite{qwen25}), dual-watermarked random and hardest same-topic swaps, human swaps, digit tampering, and unwatermarked pairs.
-    \item \textbf{E2 Three-Stage Efficiency ($N=100\times 3$) \& E4 Sync Ablation ($N=200$):} Warmup + $3$ timed rounds with \texttt{torch.cuda.synchronize()} measuring offline training, equal-length (\texttt{cap128}) vs.\ natural (\texttt{nat220}) generation, ODE inversion, and $6$ sync modes (\texttt{no\_sync}, \texttt{coarse\_3}, \texttt{medium\_7}, \texttt{dense\_15}, \texttt{coarse\_to\_fine}, \texttt{early\_exit\_dense}).
-    \item \textbf{Discrete Cross-Architecture \& Component Ablations:} $N=100$ Show-o2 ablation plus \texttt{Janus-Pro-7B} \texttt{ChartQA-500} and \texttt{Joint-200}.
+    \item \textbf{Train ($N=1{,}600$):} $800$ COCO + $800$ ChartQA prompts for training \texttt{ContrastiveBitBinder} ($15.2\text{ s}$) and ablation \texttt{LatentAwareAllocator} ($4{,}152\text{ s}$).
+    \item \textbf{Val / Calibration ($N=500$):} $250$ COCO + $250$ ChartQA prompts for architecture gating, median variance calibration ($v_{\text{ref}}=0.027499$), and freezing the three-state splicing thresholds ($\tau_{\text{spliced}}=0.2730, \tau_{\text{intact}}=0.5000$).
+    \item \textbf{Held-Out Test ($N=1{,}000$):} $500$ COCO + $500$ ChartQA unseen prompts ($\text{seed } 20261200+i$) for frozen core, external image SOTA, \texttt{adv\_white\_bg}, and out-of-sample E3 splicing evaluation, plus $200$-sample subsets ($100+100$) for Flow-Matching regeneration, E5 $4$-gamma Pareto sweeps ($\gamma \in \{0.12, 0.18, 0.25, 0.32\}$), and E6 $3$-seed stability ($\text{seeds } 20261200, 30261200, 40261200$).
+    \item \textbf{Text Null FPR ($N=5{,}000$):} $4{,}500$ COCO + $500$ ChartQA disjoint unwatermarked generations (mean $149.29$ tokens) for out-of-sample frozen-seed FPR and $50$-seed green-list variance evaluation.
 \end{itemize}
 
+\paragraph{Complementary Pilot & Cross-Architecture Suites.}
+We retain and report four focused diagnostic studies from our \texttt{Show-o2} and \texttt{Janus-Pro} suites: E1 $6$-arm mechanism decoupling ($N=200$), E4 synchronization scale sweep ($N=200$), paired external text baselines (\texttt{KGW-LTW}, \texttt{SynthID-Text}, \texttt{Unigram-Watermark}, $N=200$), and \texttt{Janus-Pro-7B} (\texttt{ChartQA-500}, \texttt{Joint-200}).
+
 \paragraph{Calibration and Metrics.}
-All methods operate at \v{S}id\'{a}k threshold $\tau = 2.7119$ (target $\text{FPR} \le 1\%$): \texttt{Tree-Ring} ($r=9$ FFT ring, radial scaling $1/1.25$, single-pass inversion, emp.\ FPR $0.00\%\text{--}0.50\%$), \texttt{Gaussian Shading} ($2\times 2$ block, emp.\ FPR $0.00\%\text{--}0.50\%$), \texttt{SynthID-Text} ($30$-layer binary tournament, $4$-gram deduplication, emp.\ FPR $0.00\%\text{--}1.00\%$), and \texttt{Unigram-Watermark} (zero-FPR \texttt{seed=202406}). Metrics include LPIPS~\cite{zhang2018unreasonable}, \texttt{FG\_SSIM}/\texttt{BG\_SSIM}, PSNR, CLIPScore~\cite{radford2021learning}, \texttt{CLIP-FID}, \texttt{Qwen3B PPL}, $\text{TPR}@1\%\text{FPR}$, AUROC, $B=2000$ bootstrap $95\%$ CIs, and GPU-hours per $1{,}000$ pairs.
+All latent methods are evaluated at \v{S}id\'{a}k threshold $\tau = 2.7119$ (nominal $\alpha=0.01$): \texttt{Tree-Ring} ($r=9$ FFT ring, radial scale $1/1.25$, single-pass inversion, empirical \texttt{Test=1,000} FPR $0.5\%\text{--}0.8\%$) and \texttt{Gaussian Shading} ($2\times 2$ block, empirical FPR $0.1\%\text{--}0.2\%$). Metrics span LPIPS~\cite{zhang2018unreasonable} (VGG), \texttt{FG\_SSIM}/\texttt{BG\_SSIM}, PSNR, CLIPScore~\cite{radford2021learning}, \texttt{CLIP-FID}, \texttt{Qwen3B PPL}, $\text{TPR}@1\%\text{FAR}$, AUROC, $B=2000$ bootstrap $95\%$ CIs, and unified warmup-discarded three-stage E2 runtime ($1$ full $N=100$ warmup round discarded identically per system + $3$ timed rounds).

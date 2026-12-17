@@ -1,5 +1,6 @@
 import math
 from typing import Sequence
+from scipy.stats import norm
 import torch
 
 from cmltw.watermark.key_manager import DualLayerKeyManager
@@ -247,3 +248,51 @@ def compute_visual_fm_z_scores_sync(
             best_z_bind = cur_b
 
     return best_z_vis, best_z_bind, max(1, total_m)
+
+
+def sync_z_to_equiv_z(z_sync: float, num_hypotheses: int) -> float:
+    """Convert multi-hypothesis max Z into a Sidak-calibrated equivalent single-test Z."""
+    m = max(1, int(num_hypotheses))
+    p_single = float(norm.sf(float(z_sync)))
+    if p_single <= 1e-15:
+        p_sidak = min(1.0, m * p_single)
+    else:
+        p_sidak = float(-math.expm1(m * math.log1p(-p_single)))
+    p_sidak = min(max(p_sidak, 1e-300), 1.0 - 1e-15)
+    return float(norm.isf(p_sidak))
+
+
+def sidak_early_exit_threshold(
+    target_z: float = 2.7119,
+    num_hypotheses: int = 3019,
+    margin: float = 0.08,
+) -> float:
+    """Exact raw Z threshold at alpha=1.0 guaranteeing Sidak-corrected Z_equiv > target_z.
+
+    Prevents premature early exit when raw z1 in [3.5, 4.73) would collapse below
+    `target_z` after M=3019 multiple-testing correction.
+    """
+    m = max(1, int(num_hypotheses))
+    p_target = float(norm.sf(float(target_z)))
+    # Invert 1 - (1 - p)^M = p_target  =>  p = 1 - (1 - p_target)^(1/M)
+    p_raw = max(1e-300, -math.expm1(math.log1p(-min(max(p_target, 1e-15), 1.0 - 1e-15)) / float(m)))
+    return float(norm.isf(p_raw)) + float(margin)
+
+
+def early_exit_dense_sync_score(
+    corr_scale1_z: float,
+    full_sweep_max_z: float | None = None,
+    target_z: float = 2.7119,
+    num_hypotheses: int = 3019,
+    margin: float = 0.08,
+) -> tuple[float, bool]:
+    """Apply calibrated early-exit logic for E4 Dense-15 crop sync.
+
+    Returns (equiv_z, exited_early). Only exits at scale 1.0 when `corr_scale1_z`
+    already exceeds `sidak_early_exit_threshold(target_z, num_hypotheses, margin)`.
+    """
+    z_exit = sidak_early_exit_threshold(target_z=target_z, num_hypotheses=num_hypotheses, margin=margin)
+    if float(corr_scale1_z) >= z_exit or full_sweep_max_z is None:
+        return sync_z_to_equiv_z(float(corr_scale1_z), num_hypotheses), float(corr_scale1_z) >= z_exit
+    best_raw = max(float(corr_scale1_z), float(full_sweep_max_z))
+    return sync_z_to_equiv_z(best_raw, num_hypotheses), False
