@@ -12,10 +12,12 @@ class QwenParaphraser:
         model_path: str = "Qwen/Qwen2.5-3B-Instruct",
         device: str = "cuda",
         dtype: torch.dtype = torch.bfloat16,
+        local_files_only: bool = True,
     ) -> None:
         self.model_path = model_path
         self.device = torch.device(device if torch.cuda.is_available() else "cpu")
         self.dtype = dtype
+        self.local_files_only = local_files_only
         self.tokenizer = None
         self.model = None
 
@@ -39,13 +41,15 @@ class QwenParaphraser:
 
     def load(self) -> None:
         resolved = self._resolve_local_snapshot()
-        self.tokenizer = AutoTokenizer.from_pretrained(resolved, local_files_only=True, padding_side="left")
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            resolved, local_files_only=self.local_files_only, padding_side="left"
+        )
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         self.model = AutoModelForCausalLM.from_pretrained(
             resolved,
             torch_dtype=self.dtype,
-            local_files_only=True,
+            local_files_only=self.local_files_only,
         ).to(self.device).eval()
 
     @torch.inference_mode()

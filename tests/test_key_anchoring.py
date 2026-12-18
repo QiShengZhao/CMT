@@ -126,3 +126,28 @@ def test_latent_allocator_and_contrastive_binder_v4() -> None:
     inj = VisualFMInjector(km, gamma_vis=0.25, orthogonal_channels=True, bind_channel_frac=0.375, bitwise_bind=True)
     pat = inj.build_watermark_pattern((1, 16, 54, 54), lsh_sig=sig_int, device=torch.device("cpu"), dtype=torch.float32)
     assert pat.shape == (1, 16, 54, 54)
+
+
+def test_external_sync_and_prc_baselines() -> None:
+    from cmltw.watermark.external_baselines import (
+        embed_gaussian_shading,
+        embed_prc_watermark,
+        embed_tree_ring,
+        score_gaussian_shading_sync_z,
+        score_prc_watermark_z,
+        score_tree_ring_sync_z,
+    )
+
+    z0 = torch.randn((1, 16, 24, 24), generator=torch.Generator().manual_seed(123))
+    gs = embed_gaussian_shading(z0, seed=77, tile_hw=6)
+    tr = embed_tree_ring(z0, radius=6, seed=88)
+    prc = embed_prc_watermark(z0, seed=99, sparsity=3)
+
+    assert score_gaussian_shading_sync_z(gs, seed=77, tile_hw=6, area_scales=(1.0, 0.75, 0.5)) > 8.0
+    assert score_tree_ring_sync_z(tr, radius=6, seed=88, area_scales=(1.0, 0.75, 0.5)) > 5.0
+    assert score_prc_watermark_z(prc, seed=99, sparsity=3) > 10.0
+
+    # Null calibration sanity
+    assert abs(score_prc_watermark_z(z0, seed=99, sparsity=3)) < 3.5
+    assert score_gaussian_shading_sync_z(z0, seed=77, tile_hw=6, area_scales=(1.0, 0.75, 0.5)) < 2.7119
+    assert score_tree_ring_sync_z(z0, radius=6, seed=88, area_scales=(1.0, 0.75, 0.5)) < 2.7119

@@ -448,6 +448,182 @@ class ShowO2Adapter(UnifiedBackboneAdapter):
             for i in range(b)
         ]
 
+    @torch.inference_mode()
+    def encode_mmu_image_embeds(self, images: List[Image.Image], batch_size: int = 16) -> torch.Tensor:
+        """Encode PIL images into Show-o2 MMU vision embeddings `[N, 729, 1536]` on CPU."""
+        from datasets.utils import image_transform  # type: ignore
+
+        out_chunks: List[torch.Tensor] = []
+        for s in range(0, len(images), batch_size):
+            batch_pil = images[s : s + batch_size]
+            img_t = torch.cat(
+                [image_transform(im.convert("RGB"), resolution=self.resolution).unsqueeze(0) for im in batch_pil],
+                dim=0,
+            ).to(device=self.device, dtype=self.dtype)
+            lat_chunks = [
+                self.vae.sample(img_t[k : k + 4].unsqueeze(2)).squeeze(2).to(self.dtype)
+                for k in range(0, img_t.shape[0], 4)
+            ]
+            latents = torch.cat(lat_chunks, dim=0)
+            emb_und = self.model.image_embedder_und(latents)
+            emb_gen = self.model.image_embedder_gen(latents)
+            emb_und = emb_und + self.model.position_embedding(self.model.image_position_ids)
+            emb_und = self.model.und_trans(emb_und)["last_hidden_state"]
+            fused = self.model.fusion_proj(torch.cat([emb_und, emb_gen], dim=-1))
+            out_chunks.append(fused.cpu())
+            del img_t, latents, emb_und, emb_gen, fused
+        return torch.cat(out_chunks, dim=0)
+
+    @torch.inference_mode()
+    def answer_chartqa_batch(
+        self,
+        image_embeds_cpu: torch.Tensor,
+        questions: List[str],
+        max_new_tokens: int = 64,
+        temperature: float = 0.0,
+        top_p: float = 0.95,
+        mode: str = "no_wm",
+        delta: float = 4.5,
+        text_injector: Optional[TextWatermarkInjector] = None,
+        green_mask_gpu: Optional[torch.Tensor] = None,
+        num_mask_gpu: Optional[torch.Tensor] = None,
+        skip_numeric: bool = False,
+    ) -> List[Tuple[str, List[int]]]:
+        """Batched KV-cached Show-o2 MMU ChartQA inference with optional text watermarking."""
+        from models import omni_attn_mask_naive  # type: ignore
+
+        b = len(questions)
+        if b == 0:
+            return []
+        sys_ids = self.tokenizer("system\nYou are a helpful assistant.<|im_end|>", add_special_tokens=False)["input_ids"]
+        role_a = self.tokenizer("\n<|im_start|>user\n", add_special_tokens=False)["input_ids"]
+        role_b = self.tokenizer("\n<|im_start|>assistant\n", add_special_tokens=False)["input_ids"]
+
+        tok_a = torch.tensor([[self.showo_token_ids["bos_id"]] + sys_ids + role_a], dtype=torch.long, device=self.device)
+        emb_a = self.model.showo.model.embed_tokens(tok_a)[0]  # [L_a, D]
+        time_emb = self.model.time_embed(torch.tensor([[1.0]], device=self.device), emb_a.dtype)
+        if hasattr(self.model, "time_embed_proj"):
+            time_emb = self.model.time_embed_proj(time_emb)
+        time_emb = time_emb[0]  # [1, D]
+
+        pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.showo_token_ids["eos_id"]
+        pad_emb = self.model.showo.model.embed_tokens(torch.tensor([[int(pad_id)]], dtype=torch.long, device=self.device))[0, 0]
+
+        vis_n = int(image_embeds_cpu.shape[1])  # 729
+        img_embs_dev = image_embeds_cpu.to(device=self.device, dtype=emb_a.dtype)
+
+        seq_embs: List[torch.Tensor] = []
+        raw_lens: List[int] = []
+        vis_offsets: List[int] = []
+        prev_toks: List[int] = []
+        for i, q in enumerate(questions):
+            q_ids = self.tokenizer(q, add_special_tokens=False)["input_ids"]
+            b_ids = [self.showo_token_ids["boi_id"], self.showo_token_ids["eoi_id"]] + q_ids + role_b
+            emb_b = self.model.showo.model.embed_tokens(torch.tensor([b_ids], dtype=torch.long, device=self.device))[0]
+            seq_e = torch.cat([emb_a, emb_b[:1], time_emb, img_embs_dev[i], emb_b[1:]], dim=0)
+            seq_embs.append(seq_e)
+            raw_lens.append(int(seq_e.shape[0]))
+            vis_offsets.append(int(tok_a.shape[1] + 2))
+            prev_toks.append(int(b_ids[-1]))
+
+        max_len = max(raw_lens)
+        dim_h = int(emb_a.shape[1])
+        input_embeds = pad_emb.view(1, 1, dim_h).expand(b, max_len, dim_h).clone()
+        valid_mask = torch.zeros((b, max_len), dtype=torch.bool, device=self.device)
+        modalities = torch.zeros((b, 1, 2), dtype=torch.long, device=self.device)
+        cur_positions: List[int] = []
+        for i in range(b):
+            li = raw_lens[i]
+            pad_n = max_len - li
+            input_embeds[i, pad_n:] = seq_embs[i]
+            valid_mask[i, pad_n:] = True
+            modalities[i, 0, 0] = pad_n + vis_offsets[i]
+            modalities[i, 0, 1] = vis_n + 1
+            cur_positions.append(li)
+
+        # Build left-padded omni attention mask (matches inference_mmu.py + causal validity)
+        omni_bool = omni_attn_mask_naive(b, max_len, modalities, self.device, inverted=False).bool()
+        eye_2d = torch.eye(max_len, dtype=torch.bool, device=self.device).unsqueeze(0).unsqueeze(0)
+        attn_bool = (omni_bool & valid_mask.unsqueeze(1).unsqueeze(1)) | eye_2d
+
+        position_ids = (valid_mask.long().cumsum(dim=-1) - 1).clamp_min(0)
+        eos_id = self.showo_token_ids["eos_id"]
+        tok_eos_id = self.tokenizer.eos_token_id
+        generated: List[List[int]] = [[] for _ in range(b)]
+        finished = [False] * b
+        past_kv = None
+        ones_col = torch.ones((b, 1), dtype=torch.bool, device=self.device)
+        next_pos = torch.tensor(cur_positions, dtype=torch.long, device=self.device)
+        cur_embeds = input_embeds
+        attn_mask = attn_bool
+
+        for _ in range(max_new_tokens):
+            if all(finished):
+                break
+            out = self.model.showo(
+                inputs_embeds=cur_embeds,
+                attention_mask=attn_mask,
+                position_ids=position_ids,
+                use_cache=True,
+                past_key_values=past_kv,
+                output_hidden_states=False,
+            )
+            past_kv = out.past_key_values
+            logits = out.logits[:, -1, :].float()
+
+            if mode == "kgw" and text_injector is not None:
+                for i in range(b):
+                    if not finished[i]:
+                        logits[i : i + 1] = text_injector.apply_logit_bias(
+                            logits[i : i + 1], prev_token_id=prev_toks[i], p_t=torch.tensor([[1.0]], device=self.device)
+                        )
+            elif mode in ("unigram", "funi") and green_mask_gpu is not None:
+                bias_row = green_mask_gpu.float() * float(delta)
+                if skip_numeric and num_mask_gpu is not None:
+                    top1 = torch.argmax(logits, dim=-1)
+                    is_num = num_mask_gpu[top1]
+                    for i in range(b):
+                        if not finished[i] and not bool(is_num[i].item()):
+                            logits[i] = logits[i] + bias_row
+                else:
+                    logits = logits + bias_row.unsqueeze(0)
+
+            if temperature <= 1e-4:
+                next_toks = torch.argmax(logits, dim=-1).tolist()
+            else:
+                scaled = logits / temperature
+                sorted_logits, sorted_indices = torch.sort(scaled, descending=True)
+                cum_probs = torch.cumsum(F.softmax(sorted_logits, dim=-1), dim=-1)
+                remove_mask = cum_probs > top_p
+                remove_mask[:, 1:] = remove_mask[:, :-1].clone()
+                remove_mask[:, 0] = False
+                sorted_logits[remove_mask] = float("-inf")
+                probs = F.softmax(sorted_logits, dim=-1)
+                next_toks = sorted_indices.gather(-1, torch.multinomial(probs, num_samples=1)).squeeze(-1).tolist()
+
+            step_ids = []
+            for i, nt in enumerate(next_toks):
+                nt = int(nt)
+                if not finished[i]:
+                    if nt == eos_id or (tok_eos_id is not None and nt == tok_eos_id):
+                        finished[i] = True
+                        nt = int(eos_id)
+                    else:
+                        generated[i].append(nt)
+                        prev_toks[i] = nt
+                else:
+                    nt = int(eos_id)
+                step_ids.append(nt)
+
+            step_t = torch.tensor(step_ids, dtype=torch.long, device=self.device).unsqueeze(1)
+            cur_embeds = self.model.showo.model.embed_tokens(step_t).to(emb_a.dtype)
+            position_ids = next_pos.unsqueeze(1)
+            next_pos = next_pos + 1
+            valid_mask = torch.cat([valid_mask, ones_col], dim=1)
+            attn_mask = valid_mask[:, None, None, :]
+
+        return [(self.tokenizer.decode(generated[i], skip_special_tokens=True).strip(), generated[i]) for i in range(b)]
+
     def _prepare_t2i_inputs(self, prompts: List[str], guidance_scale: float = 5.0):
         from models import omni_attn_mask_naive  # type: ignore
         from models.misc import prepare_gen_input  # type: ignore

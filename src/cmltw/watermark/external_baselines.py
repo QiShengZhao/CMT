@@ -96,3 +96,165 @@ def score_gaussian_shading_z(z0_hat: torch.Tensor, seed: int = 202602, tile_hw: 
     matches = float((signs == bits).sum().item())
     n = float(x.numel())
     return (matches - 0.5 * n) / math.sqrt(0.25 * n + 1e-8)
+
+
+def _sync_equiv(best_z: float, m_hyp: int) -> float:
+    from cmltw.detection.stats import sync_z_to_equiv_z
+
+    return float(sync_z_to_equiv_z(best_z, m_hyp))
+
+
+def score_gaussian_shading_sync_z(
+    z0_hat: torch.Tensor,
+    seed: int = 202602,
+    tile_hw: int = 9,
+    area_scales: tuple[float, ...] | None = None,
+) -> float:
+    """Fair Šidák-calibrated Dense-15 crop/shift synchronized Gaussian Shading Z-score."""
+    import torch.nn.functional as F
+
+    x = z0_hat.detach().float()
+    if x.ndim != 4 or x.numel() == 0:
+        return 0.0
+    if area_scales is None:
+        area_scales = tuple(round(float(a), 2) for a in np.arange(1.0, 0.299, -0.05))
+    _, c, h, w = x.shape
+    bits = build_gaussian_shading_key(c, h, w, seed=seed, tile_hw=tile_hw).to(x.device)
+    best_z = -1e9
+    total_m = 0
+    for area in area_scales:
+        lin = math.sqrt(float(area))
+        ch = max(4, min(h, int(round(h * lin))))
+        cw = max(4, min(w, int(round(w * lin))))
+        xb = x if (ch == h and cw == w) else F.interpolate(x, size=(ch, cw), mode="bilinear", align_corners=False)
+        signs = torch.where(xb >= 0.0, 1.0, -1.0)
+        corr = F.conv2d(bits, signs) / math.sqrt(float(c * ch * cw))
+        total_m += int(corr.numel())
+        cur = float(corr.max().item())
+        if cur > best_z:
+            best_z = cur
+    return _sync_equiv(best_z, max(1, total_m))
+
+
+def score_tree_ring_sync_z(
+    z0_hat: torch.Tensor,
+    radius: int = 9,
+    seed: int = 202601,
+    area_scales: tuple[float, ...] | None = None,
+    topk_per_scale: int = 2,
+) -> float:
+    """Fair Šidák-calibrated Dense-15 crop/shift synchronized Tree-Ring Z-score.
+
+    Uses fast GPU 2D cross-correlation with the bandlimited spatial ring inverse to locate the
+    top-k candidate crop shifts per area scale, then scores the zero-padded spatial candidate in
+    the exact shifted 2D FFT domain and applies Šidák correction over all 3,019 hypotheses.
+    """
+    import torch.nn.functional as F
+
+    x = z0_hat.detach().float()
+    if x.ndim != 4 or x.numel() == 0:
+        return 0.0
+    if area_scales is None:
+        area_scales = tuple(round(float(a), 2) for a in np.arange(1.0, 0.299, -0.05))
+    _, c, h, w = x.shape
+    target_f, mask, _ = build_tree_ring_pattern(c, h, w, radius=radius, seed=seed, device=x.device)
+    pat_spatial = torch.fft.ifft2(torch.fft.ifftshift(target_f, dim=(-2, -1)), norm="ortho").real
+
+    # Scale=1.0 is exact match with no shift
+    z1 = score_tree_ring_z(x, radius=radius, seed=seed)
+    best_z = z1
+    total_m = 1
+
+    tr = target_f[:, :, mask].real.reshape(-1)
+    tr_norm = (tr - tr.mean()) / (tr.std() + 1e-8)
+    inv_sqrt_m = 1.0 / math.sqrt(float(tr.numel())) / 1.25
+
+    for area in area_scales:
+        if abs(float(area) - 1.0) < 1e-6:
+            continue
+        lin = math.sqrt(float(area))
+        ch = max(4, min(h, int(round(h * lin))))
+        cw = max(4, min(w, int(round(w * lin))))
+        xb = F.interpolate(x, size=(ch, cw), mode="bilinear", align_corners=False)
+        xb = (xb - xb.mean()) / (xb.std() + 1e-8)
+        corr_map = F.conv2d(pat_spatial, xb).squeeze(0).squeeze(0)
+        mh, mw = corr_map.shape
+        total_m += int(corr_map.numel())
+        flat_vals, flat_idx = torch.topk(corr_map.reshape(-1), k=min(topk_per_scale, int(corr_map.numel())))
+        for idx_val in flat_idx.tolist():
+            dy = idx_val // mw
+            dx = idx_val % mw
+            canvas = torch.zeros((1, c, h, w), device=x.device, dtype=torch.float32)
+            canvas[:, :, dy : dy + ch, dx : dx + cw] = xb
+            c_f = torch.fft.fftshift(torch.fft.fft2(canvas, norm="ortho"), dim=(-2, -1))
+            xr = c_f[:, :, mask].real.reshape(-1)
+            xr = (xr - xr.mean()) / (xr.std() + 1e-8)
+            z_cand = float((xr * tr_norm).sum().item() * inv_sqrt_m)
+            if z_cand > best_z:
+                best_z = z_cand
+    return _sync_equiv(best_z, max(1, total_m))
+
+
+def build_prc_spec(
+    c: int,
+    h: int,
+    w: int,
+    seed: int = 202603,
+    sparsity: int = 3,
+    num_checks: int | None = None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Build PRC-style sparse-parity pseudorandom codeword spec (Gunn et al., ICLR 2025).
+
+    Partitions total bits N = C * H * W into disjoint `sparsity`-tuples of indices (each tuple has
+    `sparsity - 1` random payload bits and `1` parity bit), masked by an independent N-bit OTP so
+    any marginal slice is strictly Rademacher/Gaussian i.i.d. Returns `(idx_tuples [R, t], parities [R], otp [N])`.
+    """
+    n_total = c * h * w
+    r = n_total // sparsity if num_checks is None else min(int(num_checks), n_total // sparsity)
+    g = torch.Generator(device="cpu").manual_seed(seed)
+    perm = torch.randperm(n_total, generator=g)[: r * sparsity].reshape(r, sparsity)
+    parities = (torch.randint(0, 2, (r,), generator=g) * 2 - 1).float()
+    otp = (torch.randint(0, 2, (n_total,), generator=g) * 2 - 1).float()
+    return perm.long(), parities, otp
+
+
+def embed_prc_watermark(z0: torch.Tensor, seed: int = 202603, sparsity: int = 3) -> torch.Tensor:
+    """Embed distribution-preserving PRC latent watermark (exact N(0, I) marginal Gaussianity)."""
+    b, c, h, w = z0.shape
+    n_total = c * h * w
+    perm, parities, otp = build_prc_spec(c, h, w, seed=seed, sparsity=sparsity)
+    r = perm.shape[0]
+    g_msg = torch.Generator(device="cpu").manual_seed(seed + 19)
+    # Sample payload bits independently; derive parity bit per disjoint check; apply OTP
+    codeword = (torch.randint(0, 2, (n_total,), generator=g_msg) * 2 - 1).float()
+    sys_prod = codeword[perm[:, :-1]].prod(dim=1)
+    codeword[perm[:, -1]] = parities * sys_prod
+    bits = (codeword * otp).reshape(1, c, h, w).numpy()
+
+    rng = np.random.default_rng(seed + 23)
+    u = rng.uniform(1e-6, 1.0 - 1e-6, size=(b, c, h, w))
+    cdf_u = np.where(bits > 0, 0.5 + 0.5 * u, 0.5 * u)
+    z_prc = ndtri(np.clip(cdf_u, 1e-6, 1.0 - 1e-6)).astype(np.float32)
+    return torch.from_numpy(z_prc).to(device=z0.device, dtype=z0.dtype)
+
+
+def score_prc_watermark_z(
+    z0_hat: torch.Tensor, seed: int = 202603, sparsity: int = 3, sigma_llr: float = 0.75
+) -> float:
+    """Soft tanh-LLR sparse parity-check Z-score for PRC latent detection (null mean 0, std 1)."""
+    x = z0_hat.detach().float()
+    _, c, h, w = x.shape
+    perm, parities, otp = build_prc_spec(c, h, w, seed=seed, sparsity=sparsity)
+    perm = perm.to(x.device)
+    parities = parities.to(x.device)
+    otp = otp.to(x.device)
+
+    flat = x.reshape(-1)
+    flat = (flat - flat.mean()) / (flat.std() + 1e-8)
+    llr_sign = torch.tanh((flat * otp) / sigma_llr)
+    # Under H_0, signs of independent centered Gaussian coords are symmetric Rademacher
+    # and |tanh(g/s)| moments factorize across disjoint tuples; standardize by sqrt(E[prod^2]).
+    prod_soft = parities * llr_sign[perm].prod(dim=1)
+    null_rms = torch.sqrt(prod_soft.pow(2).mean().clamp(min=1e-6))
+    return float(prod_soft.sum().item() / (math.sqrt(float(perm.shape[0])) * float(null_rms.item())))
+

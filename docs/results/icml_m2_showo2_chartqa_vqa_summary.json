@@ -1,0 +1,310 @@
+{
+  "n_eval": 500,
+  "max_new_tokens": 112,
+  "temperature": 0.7,
+  "results": {
+    "no_wm": {
+      "n": 500,
+      "n_numeric": 472,
+      "overall_acc": 0.388,
+      "overall_acc_ci95": [
+        0.344,
+        0.434
+      ],
+      "numeric_acc": 0.3919,
+      "numeric_acc_ci95": [
+        0.3496,
+        0.4386
+      ],
+      "mean_z_text": -0.399,
+      "clean_tpr_at_2.7119": 0.0,
+      "mean_tokens": 19.85,
+      "elapsed_s": 49.5
+    },
+    "kgw_d45": {
+      "n": 500,
+      "n_numeric": 472,
+      "overall_acc": 0.198,
+      "overall_acc_ci95": [
+        0.164,
+        0.232
+      ],
+      "numeric_acc": 0.2013,
+      "numeric_acc_ci95": [
+        0.1653,
+        0.2373
+      ],
+      "mean_z_text": 3.604,
+      "clean_tpr_at_2.7119": 0.544,
+      "mean_tokens": 13.87,
+      "elapsed_s": 97.5
+    },
+    "unigram_d45": {
+      "n": 500,
+      "n_numeric": 472,
+      "overall_acc": 0.264,
+      "overall_acc_ci95": [
+        0.228,
+        0.302
+      ],
+      "numeric_acc": 0.2648,
+      "numeric_acc_ci95": [
+        0.2267,
+        0.3051
+      ],
+      "mean_z_text": 6.923,
+      "clean_tpr_at_2.7119": 0.956,
+      "mean_tokens": 67.36,
+      "elapsed_s": 84.8
+    },
+    "funi_d45_no_skip": {
+      "n": 500,
+      "n_numeric": 472,
+      "overall_acc": 0.222,
+      "overall_acc_ci95": [
+        0.184,
+        0.258
+      ],
+      "numeric_acc": 0.2246,
+      "numeric_acc_ci95": [
+        0.1906,
+        0.2627
+      ],
+      "mean_z_text": 2.509,
+      "clean_tpr_at_2.7119": 0.44,
+      "mean_tokens": 12.83,
+      "elapsed_s": 39.1
+    },
+    "funi_d45_skip_num": {
+      "n": 500,
+      "n_numeric": 472,
+      "overall_acc": 0.356,
+      "overall_acc_ci95": [
+        0.314,
+        0.398
+      ],
+      "numeric_acc": 0.3559,
+      "numeric_acc_ci95": [
+        0.3136,
+        0.3983
+      ],
+      "mean_z_text": 1.394,
+      "clean_tpr_at_2.7119": 0.26,
+      "mean_tokens": 13.46,
+      "elapsed_s": 40.3
+    }
+  },
+  "pilot_samples": {
+    "no_wm": [
+      {
+        "id": "cqa_1869",
+        "query": "How many McColl's stores were there in the North West of the UK?",
+        "gt": "196",
+        "pred": "106. The trend is a steady rise in the number of McColl's stores in the North West.",
+        "acc": 0.0,
+        "z": 0.21
+      },
+      {
+        "id": "cqa_1525",
+        "query": "What was the import value of cane and beet sugar into the UK in 2018?",
+        "gt": "82936017",
+        "pred": "8296617.0  The import value of cane and beet sugar into the UK has been increasing since 2014.",
+        "acc": 0.0,
+        "z": -1.26
+      },
+      {
+        "id": "cqa_1788",
+        "query": "What was agriculture's contribution to the national economy in 2019?",
+        "gt": "10408",
+        "pred": "9836.0. Over time, agriculture's contribution to the national economy has decreased.",
+        "acc": 0.0,
+        "z": -0.45
+      },
+      {
+        "id": "cqa_1300",
+        "query": "What was the female to male ratio in tertiary education in Malaysia in 2008?",
+        "gt": "1.33",
+        "pred": "1.32. The female to male ratio in tertiary education in Malaysia has remained fairly steady in the last 10 years.",
+        "acc": 1.0,
+        "z": -0.19
+      },
+      {
+        "id": "cqa_2456",
+        "query": "How many Christians lived in China in 2010?",
+        "gt": "67.07",
+        "pred": "31.85  The chart shows the population of Christians in different countries in 2010.",
+        "acc": 0.0,
+        "z": -0.63
+      }
+    ],
+    "kgw_d45": [
+      {
+        "id": "cqa_1869",
+        "query": "How many McColl's stores were there in the North West of the UK?",
+        "gt": "196",
+        "pred": "103 In the first line there are 103 stores in Northern parts of the UK.",
+        "acc": 0.0,
+        "z": 2.07
+      },
+      {
+        "id": "cqa_1525",
+        "query": "What was the import value of cane and beet sugar into the UK in 2018?",
+        "gt": "82936017",
+        "pred": "3984212.",
+        "acc": 0.0,
+        "z": 2.84
+      },
+      {
+        "id": "cqa_1788",
+        "query": "What was agriculture's contribution to the national economy in 2019?",
+        "gt": "10408",
+        "pred": "9836.",
+        "acc": 0.0,
+        "z": 2.31
+      },
+      {
+        "id": "cqa_1300",
+        "query": "What was the female to male ratio in tertiary education in Malaysia in 2008?",
+        "gt": "1.33",
+        "pred": "0.39 2.",
+        "acc": 0.0,
+        "z": 4.24
+      },
+      {
+        "id": "cqa_2456",
+        "query": "How many Christians lived in China in 2010?",
+        "gt": "67.07",
+        "pred": "32.65 million Christians lived in China, compared to 2.39 million Christians per year in India and over one hundred thousand Christians per year per country in most of the remaining ten countries",
+        "acc": 0.0,
+        "z": 8.03
+      }
+    ],
+    "unigram_d45": [
+      {
+        "id": "cqa_1869",
+        "query": "How many McColl's stores were there in the North West of the UK?",
+        "gt": "196",
+        "pred": "152. There is a decreasing trend from the South East and London. There is a steady trend from the East Midlands and Yorkshire and the Humber. There is a slight decreasing trend from the South East. There is a steady trend from the East Midlands and Yorkshire and the Humber. There is a steady trend from the East Midlands and Yorkshire and the Humber. There is a steady trend from the East Midlands and Yorkshire and the Humber. There is a steady trend from the East Midlands and Yorkshire and the Humber. There is a steady trend",
+        "acc": 0.0,
+        "z": 10.58
+      },
+      {
+        "id": "cqa_1525",
+        "query": "What was the import value of cane and beet sugar into the UK in 2018?",
+        "gt": "82936017",
+        "pred": "21.71. There is a large increase in the last year. This may not be due to a change in the product or the demand. In the last year the product is the main focus. This may not help in understanding the trend.",
+        "acc": 0.0,
+        "z": 6.58
+      },
+      {
+        "id": "cqa_1788",
+        "query": "What was agriculture's contribution to the national economy in 2019?",
+        "gt": "10408",
+        "pred": "12239.5. There is a steady increase in the contribution from this sector throughout the years.",
+        "acc": 0.0,
+        "z": 4.38
+      },
+      {
+        "id": "cqa_1300",
+        "query": "What was the female to male ratio in tertiary education in Malaysia in 2008?",
+        "gt": "1.33",
+        "pred": "1.32. Female students outnumber males in tertiary education in Malaysia. This is a steady trend from the year 2011. This trend is projected to continue.",
+        "acc": 1.0,
+        "z": 4.67
+      },
+      {
+        "id": "cqa_2456",
+        "query": "How many Christians lived in China in 2010?",
+        "gt": "67.07",
+        "pred": "31.85. In the year 2010 the most Muslim countries in the world had a significantly large Muslim population. In contrast the least Muslim countries had a significantly small Muslim population. This trend is expected and expected.",
+        "acc": 0.0,
+        "z": 5.2
+      }
+    ],
+    "funi_d45_no_skip": [
+      {
+        "id": "cqa_1869",
+        "query": "How many McColl's stores were there in the North West of the UK?",
+        "gt": "196",
+        "pred": "55. There is an increasing trend in McColl’s stores as we move across different regions.",
+        "acc": 0.0,
+        "z": 4.47
+      },
+      {
+        "id": "cqa_1525",
+        "query": "What was the import value of cane and beet sugar into the UK in 2018?",
+        "gt": "82936017",
+        "pred": "25.24. As we can see in this bar chart, in 2015, Canada, Australia, and New Zeeland imported most cane and beet sugars.",
+        "acc": 0.0,
+        "z": 4.77
+      },
+      {
+        "id": "cqa_1788",
+        "query": "What was agriculture's contribution to the national economy in 2019?",
+        "gt": "10408",
+        "pred": "2.22. Agriculture contributed less than $2,220 million in revenue in 2025.",
+        "acc": 0.0,
+        "z": 3.8
+      },
+      {
+        "id": "cqa_1300",
+        "query": "What was the female to male ratio in tertiary education in Malaysia in 2008?",
+        "gt": "1.33",
+        "pred": "1.24. As in previous years, more females than males are currently in higher education in Malaysia.",
+        "acc": 0.0,
+        "z": 3.41
+      },
+      {
+        "id": "cqa_2456",
+        "query": "How many Christians lived in China in 2010?",
+        "gt": "67.07",
+        "pred": "4.5",
+        "acc": 0.0,
+        "z": 1.73
+      }
+    ],
+    "funi_d45_skip_num": [
+      {
+        "id": "cqa_1869",
+        "query": "How many McColl's stores were there in the North West of the UK?",
+        "gt": "196",
+        "pred": "106. McColl’s has more stores in Northern Scotland than in Northern Scotland.",
+        "acc": 0.0,
+        "z": 2.83
+      },
+      {
+        "id": "cqa_1525",
+        "query": "What was the import value of cane and beet sugar into the UK in 2018?",
+        "gt": "82936017",
+        "pred": "8296617.0. As in previous years, most cane and beet sugars imported into the United Kingdom come from Brazil.",
+        "acc": 0.0,
+        "z": 0.93
+      },
+      {
+        "id": "cqa_1788",
+        "query": "What was agriculture's contribution to the national economy in 2019?",
+        "gt": "10408",
+        "pred": "10101.",
+        "acc": 1.0,
+        "z": -1.63
+      },
+      {
+        "id": "cqa_1300",
+        "query": "What was the female to male ratio in tertiary education in Malaysia in 2008?",
+        "gt": "1.33",
+        "pred": "1.32. Malaysia has seen an uneven trend in the ratio, starting at around 1.32 in early childhood education.",
+        "acc": 1.0,
+        "z": 3.02
+      },
+      {
+        "id": "cqa_2456",
+        "query": "How many Christians lived in China in 2010?",
+        "gt": "67.07",
+        "pred": "31.85. In 2010, Christians made up more than three-quarters of Taiwan's religious community.",
+        "acc": 0.0,
+        "z": 1.57
+      }
+    ]
+  },
+  "total_elapsed_s": 378.2
+}
